@@ -1,24 +1,7 @@
-#include <cstring>
 #include <iostream>
-#include <variant>
 
+#include "lama/error.hpp"
 #include "lama/module.hpp"
-
-namespace {
-
-void ReportError(const char* path, const lama::LoadError& error) noexcept {
-  std::cerr << path;
-  if (error.offset) {
-    std::cerr << ": byte " << *error.offset;
-  }
-  std::cerr << ": " << error.message;
-  if (error.system_error != 0) {
-    std::cerr << ": " << std::strerror(error.system_error);
-  }
-  std::cerr << '\n';
-}
-
-}  // namespace
 
 int main(int argc, char* argv[]) {
   if (argc != 2) {
@@ -26,10 +9,11 @@ int main(int argc, char* argv[]) {
     return 1;
   }
 
-  auto result = lama::Module::Load(argv[1]);
-  if (const auto* error = std::get_if<lama::LoadError>(&result)) {
-    ReportError(argv[1], *error);
+  try {
+    const auto module = lama::Module::Load(argv[1]);
+    return 0;
+  } catch (const lama::Error& error) {
+    std::cerr << argv[1] << ": " << error.what() << '\n';
     return 1;
   }
-  return 0;
 }

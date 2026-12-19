@@ -6,17 +6,10 @@
 #include <span>
 #include <string_view>
 #include <utility>
-#include <variant>
 
 #include "binary_io/bytes.hpp"
 
 namespace lama {
-
-struct LoadError {
-  const char* message;
-  std::optional<std::size_t> offset = std::nullopt;
-  int system_error = 0;
-};
 
 struct PublicSymbol {
   enum class Kind : std::uint8_t { Function = 0, Global = 1 };
@@ -29,7 +22,7 @@ struct PublicSymbol {
 // Views borrow the mapping. Do not modify or truncate the file while mapped.
 class Module {
  public:
-  static std::variant<Module, LoadError> Load(const char* path) noexcept;
+  static Module Load(const char* path);
 
   Module(Module&& other) noexcept : image_(std::exchange(other.image_, {})) {}
   Module& operator=(Module&& other) noexcept;
@@ -65,9 +58,9 @@ class Module {
   };
 
   Module() = default;
-  std::optional<LoadError> MapFile(const char* path) noexcept;
-  std::optional<LoadError> ReadLayout() noexcept;
-  std::optional<LoadError> ValidateTables() const noexcept;
+  void MapFile(const char* path);
+  void ReadLayout();
+  void ValidateTables() const;
 
   auto ImportEntry(std::size_t index) const noexcept;
   auto SymbolEntry(std::size_t index) const noexcept;
