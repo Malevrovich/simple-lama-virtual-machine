@@ -4,9 +4,16 @@ project(simple-lama-virtual-machine LANGUAGES C CXX)
 set(CMAKE_CXX_EXTENSIONS OFF)
 include(cmake/LamaRuntime.cmake)
 
-add_executable(simple-lama-virtual-machine src/main.cpp)
-target_compile_features(simple-lama-virtual-machine PRIVATE cxx_std_20)
-target_link_libraries(simple-lama-virtual-machine PRIVATE lama-runtime)
+add_library(lama-binary-io INTERFACE)
+target_include_directories(lama-binary-io INTERFACE simple-lama-virtual-machine/binary-io/include)
+target_compile_features(lama-binary-io INTERFACE cxx_std_20)
+
+add_library(lama-bytecode STATIC simple-lama-virtual-machine/bytecode/src/module.cpp)
+target_include_directories(lama-bytecode PUBLIC simple-lama-virtual-machine/bytecode/include)
+target_link_libraries(lama-bytecode PUBLIC lama-binary-io)
+
+add_executable(simple-lama-virtual-machine simple-lama-virtual-machine/cli/src/main.cpp)
+target_link_libraries(simple-lama-virtual-machine PRIVATE lama-bytecode lama-runtime)
 
 include(CTest)
 if(BUILD_TESTING)
