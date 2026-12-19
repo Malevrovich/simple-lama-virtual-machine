@@ -1,0 +1,9 @@
+If:
+  PathMatch: Lama/.*
+CompileFlags:
+  CompilationDatabase: build/lama
+---
+If:
+  PathExclude: Lama/.*
+CompileFlags:
+  CompilationDatabase: build/clang18

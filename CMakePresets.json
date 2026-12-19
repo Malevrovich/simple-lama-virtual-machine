@@ -1,0 +1,32 @@
+{
+  "version": 4,
+  "cmakeMinimumRequired": { "major": 3, "minor": 26 },
+  "configurePresets": [
+    {
+      "name": "clang18",
+      "displayName": "Clang 18 Debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang-18",
+        "CMAKE_CXX_COMPILER": "clang++-18",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true
+      }
+    },
+    {
+      "name": "clang18-release",
+      "displayName": "Clang 18 Release",
+      "inherits": "clang18",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "clang18", "configurePreset": "clang18" },
+    { "name": "clang18-release", "configurePreset": "clang18-release" }
+  ],
+  "testPresets": [
+    { "name": "clang18", "configurePreset": "clang18", "output": { "outputOnFailure": true } },
+    { "name": "clang18-release", "configurePreset": "clang18-release", "output": { "outputOnFailure": true } }
+  ]
+}
