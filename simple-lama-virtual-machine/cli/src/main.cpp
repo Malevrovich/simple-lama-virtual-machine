@@ -2,6 +2,7 @@
 
 #include "lama/error.hpp"
 #include "lama/module.hpp"
+#include "lama/vm.hpp"
 
 int main(int argc, char* argv[]) {
   if (argc != 2) {
@@ -10,7 +11,8 @@ int main(int argc, char* argv[]) {
   }
 
   try {
-    const auto module = lama::Module::Load(argv[1]);
+    static const auto module = lama::Module::Load(argv[1]);
+    static lama::VM vm(module);
     return 0;
   } catch (const lama::Error& error) {
     std::cerr << argv[1] << ": " << error.what() << '\n';
