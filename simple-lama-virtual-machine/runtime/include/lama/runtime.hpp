@@ -1,9 +1,14 @@
 #pragma once
 
+#include <cstddef>
 #include <span>
 #include <string_view>
 
 #include "lama/lama_value.hpp"
+
+extern "C" {
+extern std::size_t __gc_stack_top, __gc_stack_bottom;
+}
 
 namespace lama {
 
@@ -11,15 +16,21 @@ namespace lama {
 // Each root span, even an empty one, must have a reserved word immediately before it.
 class Runtime {
  public:
+  using Adapter = LamaValue (*)(std::span<LamaValue>);
+
   Runtime(std::span<LamaValue> roots, std::span<char*> arguments);
   ~Runtime();
   Runtime(const Runtime&) = delete;
   Runtime& operator=(const Runtime&) = delete;
 
-  LamaValue Call(std::string_view name, std::span<LamaValue> arguments, std::span<LamaValue> roots);
-
- private:
+  Adapter Resolve(std::string_view name, std::size_t arity) const;
   void PublishRoots(std::span<LamaValue> roots) noexcept;
 };
+
+inline void Runtime::PublishRoots(std::span<LamaValue> roots) noexcept {
+  static_assert(sizeof(LamaValue) == sizeof(std::size_t));
+  __gc_stack_top = reinterpret_cast<std::size_t>(roots.data() - 1);
+  __gc_stack_bottom = reinterpret_cast<std::size_t>(roots.data() + roots.size());
+}
 
 }  // namespace lama

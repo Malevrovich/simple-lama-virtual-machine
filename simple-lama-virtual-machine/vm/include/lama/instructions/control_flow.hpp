@@ -89,11 +89,7 @@ inline void Call::Execute(VM& vm) {
   }
 
   if (target.external) {
-    const auto name = module.StringAt(target.offset);
-    if (!name) {
-      throw Error("CALL: function name offset {} outside string table", target.offset);
-    }
-    return vm.CallExternal(*name, arguments);
+    return vm.CallExternal(vm.RequireString(target.offset, "CALL: function name"), arguments);
   }
 
   RequireBegin(module, target.offset);

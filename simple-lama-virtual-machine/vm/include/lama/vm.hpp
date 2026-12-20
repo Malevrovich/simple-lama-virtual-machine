@@ -8,6 +8,7 @@
 
 #include "lama/bytecode_reader.hpp"
 #include "lama/call_stack.hpp"
+#include "lama/error.hpp"
 #include "lama/global_variables.hpp"
 #include "lama/lama_value.hpp"
 #include "lama/module.hpp"
@@ -34,6 +35,7 @@ class VM {
   LamaValue Pop() { return operands_.Pop(); }
   std::span<LamaValue> RequireOperands(std::size_t count) { return operands_.RequireOperands(count); }
   void Apply(std::size_t count, auto operation) { operands_.Apply(count, std::move(operation)); }
+  void ApplyRuntime(std::size_t count, auto operation);
 
   LamaValue& Global(std::size_t index) { return globals_.At(index); }
   LamaValue& Argument(std::size_t index) { return operands_.Values()[calls_.ArgumentSlot(index)]; }
@@ -42,6 +44,8 @@ class VM {
 
   template <typename Instruction>
   auto ReadOperands();
+
+  std::string_view RequireString(std::size_t offset, std::string_view description) const;
 
   void Call(const Module& module, std::size_t ip, std::uint32_t arguments, bool has_closure = false);
   void Call(const Module&&, std::size_t, std::uint32_t, bool = false) = delete;
@@ -60,9 +64,24 @@ class VM {
   Runtime runtime_;
 };
 
+inline void VM::ApplyRuntime(std::size_t count, auto operation) {
+  Apply(count, [this, &operation](std::span<LamaValue> inputs) {
+    runtime_.PublishRoots(LiveRoots());
+    return operation(inputs);
+  });
+}
+
 template <typename Instruction>
 auto VM::ReadOperands() {
   return reader_.Read<typename Instruction::Operands>();
+}
+
+inline std::string_view VM::RequireString(std::size_t offset, std::string_view description) const {
+  const auto text = CurrentModule().StringAt(offset);
+  if (!text) {
+    throw Error("{} offset {} outside string table", description, offset);
+  }
+  return *text;
 }
 
 inline void VM::Call(const Module& module, std::size_t ip, std::uint32_t arguments, bool has_closure) {
@@ -73,7 +92,7 @@ inline void VM::Call(const Module& module, std::size_t ip, std::uint32_t argumen
 }
 
 inline void VM::CallExternal(std::string_view name, std::uint32_t arguments) {
-  Apply(arguments, [this, name](std::span<LamaValue> inputs) { return runtime_.Call(name, inputs, LiveRoots()); });
+  ApplyRuntime(arguments, runtime_.Resolve(name, arguments));
 }
 
 inline void VM::Return() {

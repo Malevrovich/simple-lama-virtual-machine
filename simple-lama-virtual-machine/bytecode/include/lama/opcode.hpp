@@ -19,11 +19,15 @@ enum class Opcode : std::uint8_t {
   AND = 0x0C,
   OR = 0x0D,
   CONST = 0x10,
+  STRING = 0x11,
+  SEXP = 0x12,
+  STA = 0x14,
   JMP = 0x15,
   END = 0x16,
   DROP = 0x18,
   DUP = 0x19,
   SWAP = 0x1A,
+  ELEM = 0x1B,
   LD_GLO = 0x20,
   LD_LOC = 0x21,
   LD_ARG = 0x22,
@@ -37,6 +41,7 @@ enum class Opcode : std::uint8_t {
   CLOSURE = 0x54,
   CALL = 0x56,
   LINE = 0x5B,
+  BARRAY = 0x74,
   END_OF_FILE = 0xFF,
 };
 

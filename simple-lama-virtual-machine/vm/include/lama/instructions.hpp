@@ -3,6 +3,7 @@
 #include "lama/instructions/arithmetic.hpp"    // IWYU pragma: export
 #include "lama/instructions/closures.hpp"      // IWYU pragma: export
 #include "lama/instructions/control_flow.hpp"  // IWYU pragma: export
+#include "lama/instructions/objects.hpp"       // IWYU pragma: export
 #include "lama/instructions/values.hpp"        // IWYU pragma: export
 #include "lama/instructions/variables.hpp"     // IWYU pragma: export
 
@@ -17,16 +18,20 @@ using ExecutableInstructions = InstructionList<
     Lt, Le, Gt, Ge, Eq, Ne,
     And, Or,
 
-    Const,
+    Const, String, BuildSexp,
+    StoreElement,
     Jump, End,
     Drop, Dup, Swap,
+    LoadElement,
 
     LoadGlobal, LoadLocal, LoadArgument,
     StoreGlobal, StoreLocal, StoreArgument,
 
     JumpZero, JumpNonzero,
     Begin, Call,
-    Line
+    Line,
+
+    BuildArray
 >;
 // clang-format on
 

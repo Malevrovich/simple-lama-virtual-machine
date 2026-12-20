@@ -4,7 +4,6 @@
 #include "lama/error.hpp"
 #include "lama/instructions/op.hpp"
 #include "lama/lama_value.hpp"
-#include "lama/module.hpp"
 #include "lama/vm.hpp"
 
 namespace lama {
@@ -14,11 +13,8 @@ inline LamaValue& ResolveGlobal(VM& vm, Reference reference) {
     return vm.Global(reference.offset);
   }
 
-  const auto name = vm.CurrentModule().StringAt(reference.offset);
-  if (!name) {
-    throw Error("global name offset {} outside string table", reference.offset);
-  }
-  throw Error("unsupported external global '{}'", *name);
+  const auto name = vm.RequireString(reference.offset, "global name");
+  throw Error("unsupported external global '{}'", name);
 }
 
 using LoadGlobal = Op<Opcode::LD_GLO, Operands<Reference>>;
