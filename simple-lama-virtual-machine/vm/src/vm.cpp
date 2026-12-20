@@ -52,9 +52,14 @@ VM::VM(const Module& module, std::span<char*> arguments)
 
 void VM::Run() {
   RequireBegin(CurrentModule(), 0);
-  while (!Finished()) {
-    const auto opcode = reader_.Read<std::uint8_t>();
-    kDispatchTable[opcode](*this);
+  try {
+    while (!Finished()) {
+      const auto opcode = reader_.Read<std::uint8_t>();
+      kDispatchTable[opcode](*this);
+    }
+  } catch (Error& error) {
+    error.SetLine(calls_.CurrentLine());
+    throw;
   }
 }
 

@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <exception>
 #include <format>
 #include <iterator>
+#include <optional>
 #include <utility>
 
 namespace lama {
@@ -15,9 +17,12 @@ class Error final : public std::exception {
   explicit Error(std::format_string<Args...> fmt, Args&&... args) noexcept;
 
   const char* what() const noexcept override { return message_.data(); }
+  std::optional<std::uint32_t> Line() const noexcept { return line_; }
+  void SetLine(std::optional<std::uint32_t> line) noexcept { line_ = line; }
 
  private:
   std::array<char, 256> message_{};
+  std::optional<std::uint32_t> line_;
 };
 
 template <typename... Args>

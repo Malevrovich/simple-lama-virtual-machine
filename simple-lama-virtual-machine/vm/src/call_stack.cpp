@@ -21,7 +21,7 @@ void CallStack::Begin(OperandStack& operands, std::uint32_t arguments, std::uint
     }
 
     // lamac emits two main slots. Actual program arguments are in sysargs.
-    frame.first_input = operands.Size();
+    frame.bp = operands.Size();
     slots += arguments;
   } else if (frame.arguments != arguments) {
     throw Error("function expects {} arguments, got {}", arguments, frame.arguments);

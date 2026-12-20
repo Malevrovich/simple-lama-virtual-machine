@@ -45,6 +45,7 @@ class VM {
   void Call(const Module&&, std::size_t, std::uint32_t, bool = false) = delete;
   void CallExternal(std::string_view name, std::uint32_t arguments);
   void Begin(std::uint32_t arguments, std::uint32_t locals) { calls_.Begin(operands_, arguments, locals); }
+  void SetLine(std::uint32_t line) { calls_.SetLine(line); }
   void Return();
 
  private:

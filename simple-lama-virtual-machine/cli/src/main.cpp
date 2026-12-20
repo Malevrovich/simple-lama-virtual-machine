@@ -17,7 +17,11 @@ int main(int argc, char* argv[]) {
     vm.Run();
     return 0;
   } catch (const lama::Error& error) {
-    std::cerr << argv[1] << ": " << error.what() << '\n';
+    std::cerr << argv[1] << ": ";
+    if (const auto line = error.Line()) {
+      std::cerr << "line " << *line << ": ";
+    }
+    std::cerr << error.what() << '\n';
     return 1;
   }
 }

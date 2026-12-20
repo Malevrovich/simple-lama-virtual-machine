@@ -63,7 +63,8 @@ using Line = Op<Opcode::LINE, Operands<Uint32>>;
 
 template <>
 inline void Line::Execute(VM& vm) {
-  vm.ReadOperands<Line>();
+  const auto [line] = vm.ReadOperands<Line>();
+  vm.SetLine(line);
 }
 
 }  // namespace lama

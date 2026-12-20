@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 #include "lama/error.hpp"
 #include "lama/operand_stack.hpp"
@@ -20,11 +21,13 @@ class CallStack {
  public:
   static constexpr std::size_t kCapacity = 1 << 16;
 
-  CallStack() { frames_[0] = {}; }
+  CallStack() { frames_[0] = {.line = kNoLine}; }
   CallStack(const CallStack&) = delete;
   CallStack& operator=(const CallStack&) = delete;
 
   bool Empty() const noexcept { return depth_ == 0; }
+  std::optional<std::uint32_t> CurrentLine() const noexcept;
+  void SetLine(std::uint32_t line) { frames_[CurrentIndex()].line = static_cast<std::int32_t>(line); }
 
   std::size_t ArgumentSlot(std::size_t index) const;
   std::size_t LocalSlot(std::size_t index) const;
@@ -35,15 +38,19 @@ class CallStack {
   ReturnAddress End(OperandStack& operands);
 
  private:
+  static constexpr std::int32_t kNoLine = -1;
+
+  // Keep Frame trivially default-constructible so only live frames are initialized.
   struct Frame {
     ReturnAddress resume;
-    std::size_t first_input;
+    std::size_t bp;
     std::uint32_t arguments;
     std::uint32_t locals;
+    std::int32_t line;
     bool has_closure;
     bool begun;
 
-    std::size_t FirstArgument() const noexcept { return first_input + has_closure; }
+    std::size_t FirstArgument() const noexcept { return bp + has_closure; }
     std::size_t FirstLocal() const noexcept { return FirstArgument() + arguments; }
     std::size_t FirstOperand() const noexcept { return FirstLocal() + locals; }
   };
@@ -60,6 +67,14 @@ inline std::size_t CallStack::CurrentIndex() const {
     throw Error("no current call frame");
   }
   return depth_ - 1;
+}
+
+inline std::optional<std::uint32_t> CallStack::CurrentLine() const noexcept {
+  const auto line = Empty() ? kNoLine : frames_[depth_ - 1].line;
+  if (line < 0) {
+    return std::nullopt;
+  }
+  return static_cast<std::uint32_t>(line);
 }
 
 inline const CallStack::Frame& CallStack::Active() const {
@@ -91,7 +106,7 @@ inline std::size_t CallStack::ClosureSlot() const {
   if (!frame.has_closure) {
     throw Error("current call has no closure");
   }
-  return frame.first_input;
+  return frame.bp;
 }
 
 inline void CallStack::Call(OperandStack& operands, ReturnAddress resume, std::uint32_t arguments, bool has_closure) {
@@ -101,19 +116,20 @@ inline void CallStack::Call(OperandStack& operands, ReturnAddress resume, std::u
   }
 
   // CALLC consumes the closure immediately below its arguments.
-  const auto first_input = operands.TakeInputs(static_cast<std::size_t>(arguments) + has_closure);
+  const auto bp = operands.TakeInputs(static_cast<std::size_t>(arguments) + has_closure);
   frames_[depth_++] = {.resume = resume,
-                       .first_input = first_input,
+                       .bp = bp,
                        .arguments = arguments,
                        .locals = 0,
+                       .line = kNoLine,
                        .has_closure = has_closure,
                        .begun = false};
 }
 
 inline ReturnAddress CallStack::End(OperandStack& operands) {
   const auto& frame = Active();
-  const auto caller_base = depth_ == 1 ? frame.first_input : frames_[depth_ - 2].FirstOperand();
-  operands.Restore(frame.first_input, caller_base);
+  const auto caller_base = depth_ == 1 ? frame.bp : frames_[depth_ - 2].FirstOperand();
+  operands.Restore(frame.bp, caller_base);
   --depth_;
   return frame.resume;
 }

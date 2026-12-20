@@ -1,4 +1,4 @@
   $ "$LAMA_VM" "$BYTECODE_DIR/examples/03-variables/Variables.bc" 2>stderr
   [1]
   $ cat stderr
-  $BYTECODE_DIR/examples/03-variables/Variables.bc: code+19: unknown or unsupported opcode 0x40
+  $BYTECODE_DIR/examples/03-variables/Variables.bc: line 1: code+19: unknown or unsupported opcode 0x40
