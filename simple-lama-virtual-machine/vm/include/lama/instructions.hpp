@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lama/instructions/arithmetic.hpp"    // IWYU pragma: export
+#include "lama/instructions/calls.hpp"         // IWYU pragma: export
 #include "lama/instructions/closures.hpp"      // IWYU pragma: export
 #include "lama/instructions/control_flow.hpp"  // IWYU pragma: export
 #include "lama/instructions/objects.hpp"       // IWYU pragma: export

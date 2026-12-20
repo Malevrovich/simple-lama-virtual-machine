@@ -13,7 +13,7 @@ inline LamaValue& ResolveGlobal(VM& vm, Reference reference) {
     return vm.Global(reference.Offset());
   }
 
-  const auto name = vm.RequireString(reference.Offset(), "global name");
+  const auto name = vm.CurrentModule().RequireString(reference.Offset(), "global name");
   throw Error("unsupported external global '{}'", name);
 }
 

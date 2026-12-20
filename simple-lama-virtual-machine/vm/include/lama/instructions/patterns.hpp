@@ -24,7 +24,7 @@ using MatchTag = Op<Opcode::TAG, Operands<Uint32, Uint32>>;
 template <>
 inline void MatchTag::Execute(VM& vm) {
   const auto [offset, fields] = vm.ReadOperands<MatchTag>();
-  const auto name = vm.RequireString(offset, "TAG: tag");
+  const auto name = vm.CurrentModule().RequireString(offset, "tag", MatchTag::Mnemonic);
   ApplyPattern<Btag>(vm, TagHash(name.data()), BoxInteger(fields));
 }
 

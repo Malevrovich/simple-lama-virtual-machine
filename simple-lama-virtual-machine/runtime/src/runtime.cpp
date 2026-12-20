@@ -55,7 +55,7 @@ Runtime::Runtime(std::span<LamaValue> roots, std::span<char*> arguments) {
 
 Runtime::~Runtime() { __shutdown(); }
 
-Runtime::Adapter Runtime::Resolve(std::string_view name, std::size_t arity, std::string_view caller) const {
+Runtime::Adapter Runtime::TryResolve(std::string_view name, std::size_t arity, std::string_view caller) const {
   for (const auto& function : kFunctions) {
     if (function.name != name) {
       continue;
@@ -65,7 +65,7 @@ Runtime::Adapter Runtime::Resolve(std::string_view name, std::size_t arity, std:
     }
     return function.adapter;
   }
-  throw Error("{}: unknown external function '{}'", caller, name);
+  return nullptr;
 }
 
 }  // namespace lama

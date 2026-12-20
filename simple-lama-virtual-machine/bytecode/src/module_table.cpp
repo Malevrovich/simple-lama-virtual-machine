@@ -1,6 +1,5 @@
 #include "lama/module_table.hpp"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -12,18 +11,9 @@
 #include "lama/module.hpp"
 
 namespace lama {
-namespace {
-
-bool Contains(std::span<const LoadedModule> modules, std::string_view name) noexcept {
-  return std::ranges::any_of(modules, [name](const LoadedModule& entry) { return entry.bytecode.Name() == name; });
-}
-
-}  // namespace
-
-bool ModuleTable::IsReady(std::string_view name) const noexcept { return Contains(Ready(), name); }
 
 bool ModuleTable::IsPending(std::string_view name) const noexcept {
-  return Contains(std::span(slots_).subspan(top_), name);
+  return Find(std::span(slots_).subspan(top_), name) != nullptr;
 }
 
 void ModuleTable::Push(Module&& module) noexcept {

@@ -76,36 +76,6 @@ inline void End::Execute(VM& vm) {
   vm.Return();
 }
 
-template <typename Instruction>
-void Invoke(VM& vm, Reference target, Uint32 arguments) {
-  constexpr bool has_closure = Instruction::Code == Opcode::CALLC;
-  const auto& module = vm.CurrentModule();
-  const auto code = module.Code();
-  const auto resume = vm.Reader().IP();
-  if (resume >= code.size() || code[resume] == static_cast<std::byte>(Opcode::END_OF_FILE)) {
-    throw Error("{}: missing return instruction at code+{}", Instruction::Mnemonic, resume);
-  }
-
-  if (target.IsExternal()) {
-    const auto name = vm.RequireString(target.Offset(), has_closure ? "CALLC: function name" : "CALL: function name");
-    return vm.CallExternal(name, arguments, has_closure);
-  }
-
-  // CLOSURE already checked its entry, and STA cannot replace it.
-  if constexpr (!has_closure) {
-    RequireBegin(module, target.Offset());
-  }
-  vm.Call(target.Offset(), arguments, has_closure);
-}
-
-using Call = Op<Opcode::CALL, Operands<Reference, Uint32>>;
-
-template <>
-inline void Call::Execute(VM& vm) {
-  const auto [target, arguments] = vm.ReadOperands<Call>();
-  Invoke<Call>(vm, target, arguments);
-}
-
 using Line = Op<Opcode::LINE, Operands<Uint32>>;
 
 template <>

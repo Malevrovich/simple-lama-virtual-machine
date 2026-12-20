@@ -26,7 +26,7 @@ class ModuleTable {
   std::span<const LoadedModule> Ready() const noexcept { return std::span(slots_).first(ready_); }
   std::size_t GlobalCount() const noexcept { return globals_; }
 
-  bool IsReady(std::string_view name) const noexcept;
+  const LoadedModule* FindReady(std::string_view name) const noexcept { return Find(Ready(), name); }
   bool IsPending(std::string_view name) const noexcept;
   bool Full() const noexcept { return ready_ == top_; }
 
@@ -37,6 +37,8 @@ class ModuleTable {
   void Finish() noexcept;
 
  private:
+  static const LoadedModule* Find(std::span<const LoadedModule> modules, std::string_view name) noexcept;
+
   // Only ready modules have a globals base. Pending modules reuse it as their import cursor.
   std::size_t& ImportCursor() noexcept { return slots_[top_].globals_base; }
 
@@ -46,5 +48,14 @@ class ModuleTable {
   std::size_t top_ = kCapacity;
   std::size_t globals_ = 0;
 };
+
+inline const LoadedModule* ModuleTable::Find(std::span<const LoadedModule> modules, std::string_view name) noexcept {
+  for (const auto& module : modules) {
+    if (module.bytecode.Name() == name) {
+      return &module;
+    }
+  }
+  return nullptr;
+}
 
 }  // namespace lama

@@ -24,7 +24,7 @@ using String = Op<Opcode::STRING, Operands<Uint32>>;
 template <>
 inline void String::Execute(VM& vm) {
   const auto [offset] = vm.ReadOperands<String>();
-  const auto literal = vm.RequireString(offset, "STRING: literal");
+  const auto literal = vm.CurrentModule().RequireString(offset, "literal", String::Mnemonic);
   vm.ApplyRuntime(0, [literal](std::span<LamaValue>) { return MakeString(literal.data()); });
 }
 
@@ -33,7 +33,7 @@ using BuildSexp = Op<Opcode::SEXP, Operands<Uint32, Uint32>>;
 template <>
 inline void BuildSexp::Execute(VM& vm) {
   const auto [offset, count] = vm.ReadOperands<BuildSexp>();
-  const auto name = vm.RequireString(offset, "SEXP: tag");
+  const auto name = vm.CurrentModule().RequireString(offset, "tag", BuildSexp::Mnemonic);
 
   // Report underflow in fields, before adding the trailing tag required by Bsexp.
   vm.RequireOperands(count);

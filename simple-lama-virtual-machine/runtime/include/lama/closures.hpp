@@ -5,6 +5,7 @@
 
 #include <runtime_common.h>
 
+#include "lama/closure_entry.hpp"
 #include "lama/error.hpp"
 #include "lama/lama_value.hpp"
 #include "lama/objects.hpp"
@@ -18,12 +19,12 @@ inline LamaValue MakeClosure(std::span<LamaValue> inputs) {
   return reinterpret_cast<LamaValue>(Bclosure(inputs.data(), BoxInteger(inputs.size() - 1)));
 }
 
-inline LamaValue ClosureTarget(LamaValue value) {
+inline ClosureEntry ClosureTarget(LamaValue value) {
   auto* closure = reinterpret_cast<void*>(value);
   if (!closure || LkindOf(closure) != CLOSURE_TAG) {
     throw Error("CALLC: expected a closure");
   }
-  return reinterpret_cast<LamaValue>(Belem(closure, BoxInteger(0)));
+  return ClosureEntry::Unpack(reinterpret_cast<LamaValue>(Belem(closure, BoxInteger(0))));
 }
 
 inline std::size_t CaptureCount(LamaValue closure) {

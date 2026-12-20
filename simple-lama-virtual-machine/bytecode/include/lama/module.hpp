@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "binary_io/bytes.hpp"
+#include "lama/error.hpp"
 
 namespace lama {
 
@@ -38,7 +39,7 @@ class Module {
   std::size_t PublicSymbolCount() const noexcept { return image_.symbols.size() / kSymbolSize; }
   std::span<const std::byte> Code() const noexcept { return image_.code; }
 
-  std::optional<std::string_view> StringAt(std::size_t offset) const noexcept;
+  std::string_view RequireString(std::size_t offset, std::string_view description, std::string_view command = {}) const;
   std::optional<std::string_view> ImportAt(std::size_t index) const noexcept;
   std::optional<PublicSymbol> PublicSymbolAt(std::size_t index) const noexcept;
 
@@ -93,9 +94,10 @@ inline Module::SymbolRecord Module::ReadSymbol(std::span<const std::byte, kSymbo
           .kind = static_cast<PublicSymbol::Kind>(entry[8])};
 }
 
-inline std::optional<std::string_view> Module::StringAt(std::size_t offset) const noexcept {
+inline std::string_view Module::RequireString(std::size_t offset, std::string_view description,
+                                              std::string_view command) const {
   if (offset >= image_.strings.size()) {
-    return std::nullopt;
+    throw Error("{}{}{} offset {} outside string table", command, command.empty() ? "" : ": ", description, offset);
   }
   return std::string_view(image_.strings.data() + offset);
 }

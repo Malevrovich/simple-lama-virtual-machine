@@ -4,6 +4,7 @@
 
 #include <runtime_common.h>
 
+#include "lama/closure_entry.hpp"
 #include "lama/error.hpp"
 #include "lama/lama_value.hpp"
 
@@ -53,7 +54,11 @@ inline void* RequireElement(LamaValue object, LamaValue index) {
 
 inline LamaValue ReadElement(std::span<const LamaValue> inputs) {
   auto* object = RequireElement(inputs[0], inputs[1]);
-  return reinterpret_cast<LamaValue>(Belem(object, inputs[1]));
+  const auto value = reinterpret_cast<LamaValue>(Belem(object, inputs[1]));
+  if (inputs[1] == BoxInteger(0) && LkindOf(object) == CLOSURE_TAG) {
+    return BoxInteger(ClosureEntry::Unpack(value).reference);
+  }
+  return value;
 }
 
 inline LamaValue WriteElement(std::span<const LamaValue> inputs) {

@@ -66,7 +66,7 @@ Program::Program(const char* main_path, std::span<const char* const> include_pat
       continue;
     }
 
-    if (*name == "Std" || modules_.IsReady(*name)) {
+    if (*name == kStd || modules_.FindReady(*name)) {
       continue;
     }
 
