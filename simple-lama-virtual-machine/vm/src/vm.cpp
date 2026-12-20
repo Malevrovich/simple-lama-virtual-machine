@@ -17,9 +17,6 @@ namespace {
   // Dispatch has consumed exactly one opcode byte and no operands.
   const auto ip = vm.Reader().IP() - 1;
   const auto opcode = static_cast<Opcode>(vm.CurrentModule().Code()[ip]);
-  if (opcode == Closure::Code) {
-    throw Error("code+{}: {} is not implemented", ip, Closure::Mnemonic);
-  }
   if (opcode == Opcode::END_OF_FILE) {
     throw Error("code+{}: unexpected EOF inside a function", ip);
   }

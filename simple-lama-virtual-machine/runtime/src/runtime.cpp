@@ -55,17 +55,17 @@ Runtime::Runtime(std::span<LamaValue> roots, std::span<char*> arguments) {
 
 Runtime::~Runtime() { __shutdown(); }
 
-Runtime::Adapter Runtime::Resolve(std::string_view name, std::size_t arity) const {
+Runtime::Adapter Runtime::Resolve(std::string_view name, std::size_t arity, std::string_view caller) const {
   for (const auto& function : kFunctions) {
     if (function.name != name) {
       continue;
     }
     if (arity != function.arity) {
-      throw Error("CALL: wrong argument count for '{}' (expected {}, got {})", name, function.arity, arity);
+      throw Error("{}: wrong argument count for '{}' (expected {}, got {})", caller, name, function.arity, arity);
     }
     return function.adapter;
   }
-  throw Error("CALL: unknown external function '{}'", name);
+  throw Error("{}: unknown external function '{}'", caller, name);
 }
 
 }  // namespace lama

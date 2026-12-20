@@ -40,16 +40,16 @@ class VM {
   LamaValue& Global(std::size_t index) { return globals_.At(index); }
   LamaValue& Argument(std::size_t index) { return operands_.Values()[calls_.ArgumentSlot(index)]; }
   LamaValue& Local(std::size_t index) { return operands_.Values()[calls_.LocalSlot(index)]; }
-  LamaValue& Closure() { return operands_.Values()[calls_.ClosureSlot()]; }
+  LamaValue Closure() { return operands_.Values()[calls_.ClosureSlot()]; }
 
   template <typename Instruction>
   auto ReadOperands();
 
   std::string_view RequireString(std::size_t offset, std::string_view description) const;
 
-  void Call(const Module& module, std::size_t ip, std::uint32_t arguments, bool has_closure = false);
-  void Call(const Module&&, std::size_t, std::uint32_t, bool = false) = delete;
-  void CallExternal(std::string_view name, std::uint32_t arguments);
+  void Call(const Module& module, std::size_t ip, std::uint32_t arguments, bool has_closure);
+  void Call(const Module&&, std::size_t, std::uint32_t, bool) = delete;
+  void CallExternal(std::string_view name, std::uint32_t arguments, bool has_closure);
   void Begin(std::uint32_t arguments, std::uint32_t locals) { calls_.Begin(operands_, arguments, locals); }
   void SetLine(std::uint32_t line) { calls_.SetLine(line); }
   void Return();
@@ -91,8 +91,10 @@ inline void VM::Call(const Module& module, std::size_t ip, std::uint32_t argumen
   module_ = &module;
 }
 
-inline void VM::CallExternal(std::string_view name, std::uint32_t arguments) {
-  ApplyRuntime(arguments, runtime_.Resolve(name, arguments));
+inline void VM::CallExternal(std::string_view name, std::uint32_t arguments, bool has_closure) {
+  const auto adapter = runtime_.Resolve(name, arguments, has_closure ? "CALLC" : "CALL");
+  ApplyRuntime(static_cast<std::size_t>(arguments) + has_closure,
+               [=](std::span<LamaValue> inputs) { return adapter(inputs.subspan(has_closure)); });
 }
 
 inline void VM::Return() {

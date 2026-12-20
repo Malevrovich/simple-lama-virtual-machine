@@ -25,11 +25,12 @@ using ExecutableInstructions = InstructionList<
     Drop, Dup, Swap,
     LoadElement,
 
-    LoadGlobal, LoadLocal, LoadArgument,
-    StoreGlobal, StoreLocal, StoreArgument,
+    LoadGlobal, LoadLocal, LoadArgument, LoadCapture,
+    StoreGlobal, StoreLocal, StoreArgument, StoreCapture,
 
     JumpZero, JumpNonzero,
-    Begin, Call,
+    Begin, BeginClosure,
+    Closure, CallClosure, Call,
     MatchTag, MatchArray,
     Fail, FailKeep,
     Line,

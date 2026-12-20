@@ -16,8 +16,10 @@ using Int32 = std::int32_t;
 using Uint32 = std::uint32_t;
 
 struct Reference {
-  bool external;
-  Uint32 offset;
+  Int32 value;
+
+  bool IsExternal() const noexcept { return value < 0; }
+  Uint32 Offset() const noexcept;
 };
 
 class BytecodeReader {
@@ -46,6 +48,11 @@ class BytecodeReader {
   Bytes buffer_;
   std::size_t ip_;
 };
+
+inline Uint32 Reference::Offset() const noexcept {
+  // Add before negating so INT32_MIN is representable.
+  return static_cast<Uint32>(IsExternal() ? -(value + 1) : value);
+}
 
 inline void BytecodeReader::Reset(Bytes buffer, std::size_t ip) {
   if (ip >= buffer.size()) {
@@ -81,14 +88,7 @@ inline Uint32 BytecodeReader::ReadValue(std::type_identity<Uint32>) {
   return static_cast<Uint32>(value);
 }
 
-inline Reference BytecodeReader::ReadValue(std::type_identity<Reference>) {
-  const auto value = Read<Int32>();
-  if (value < 0) {
-    // Add before negating so INT32_MIN is representable.
-    return {.external = true, .offset = static_cast<Uint32>(-(value + 1))};
-  }
-  return {.external = false, .offset = static_cast<Uint32>(value)};
-}
+inline Reference BytecodeReader::ReadValue(std::type_identity<Reference>) { return Reference{Read<Int32>()}; }
 
 template <typename... Ts>
 std::tuple<Ts...> BytecodeReader::ReadValue(std::type_identity<std::tuple<Ts...>>) {

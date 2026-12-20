@@ -23,7 +23,7 @@ class Runtime {
   Runtime(const Runtime&) = delete;
   Runtime& operator=(const Runtime&) = delete;
 
-  Adapter Resolve(std::string_view name, std::size_t arity) const;
+  Adapter Resolve(std::string_view name, std::size_t arity, std::string_view caller) const;
   void PublishRoots(std::span<LamaValue> roots) noexcept;
 };
 

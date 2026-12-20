@@ -9,11 +9,11 @@
 namespace lama {
 
 inline LamaValue& ResolveGlobal(VM& vm, Reference reference) {
-  if (!reference.external) {
-    return vm.Global(reference.offset);
+  if (!reference.IsExternal()) {
+    return vm.Global(reference.Offset());
   }
 
-  const auto name = vm.RequireString(reference.offset, "global name");
+  const auto name = vm.RequireString(reference.Offset(), "global name");
   throw Error("unsupported external global '{}'", name);
 }
 

@@ -59,7 +59,11 @@ inline LamaValue ReadElement(std::span<const LamaValue> inputs) {
 inline LamaValue WriteElement(std::span<const LamaValue> inputs) {
   auto* object = RequireElement(inputs[0], inputs[1]);
   const auto value = inputs[2];
-  if (!IsInteger(value) && LkindOf(object) == STRING_TAG) {
+  const auto kind = LkindOf(object);
+  if (kind == CLOSURE_TAG && inputs[1] == BoxInteger(0)) {
+    throw Error("STA: cannot overwrite closure field 0");
+  }
+  if (kind == STRING_TAG && !IsInteger(value)) {
     throw Error("expected an integer for a string element");
   }
   Bsta(object, inputs[1], reinterpret_cast<void*>(value));
