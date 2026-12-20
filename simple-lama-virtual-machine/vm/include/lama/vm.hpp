@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <utility>
 
 #include "lama/bytecode_reader.hpp"
 #include "lama/call_stack.hpp"
@@ -32,6 +33,7 @@ class VM {
   void Push(LamaValue value) { operands_.Push(value); }
   LamaValue Pop() { return operands_.Pop(); }
   std::span<LamaValue> RequireOperands(std::size_t count) { return operands_.RequireOperands(count); }
+  void Apply(std::size_t count, auto operation) { operands_.Apply(count, std::move(operation)); }
 
   LamaValue& Global(std::size_t index) { return globals_.At(index); }
   LamaValue& Argument(std::size_t index) { return operands_.Values()[calls_.ArgumentSlot(index)]; }
@@ -71,8 +73,7 @@ inline void VM::Call(const Module& module, std::size_t ip, std::uint32_t argumen
 }
 
 inline void VM::CallExternal(std::string_view name, std::uint32_t arguments) {
-  operands_.Apply(arguments,
-                  [this, name](std::span<LamaValue> inputs) { return runtime_.Call(name, inputs, LiveRoots()); });
+  Apply(arguments, [this, name](std::span<LamaValue> inputs) { return runtime_.Call(name, inputs, LiveRoots()); });
 }
 
 inline void VM::Return() {

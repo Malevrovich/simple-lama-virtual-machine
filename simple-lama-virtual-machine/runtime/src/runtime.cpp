@@ -14,6 +14,7 @@ extern "C" {
 extern "C" {
 extern std::size_t __gc_stack_top, __gc_stack_bottom;
 void set_args(aint argc, char* argv[]);
+aint Lread();
 aint Lwrite(aint value);
 }
 
@@ -26,6 +27,8 @@ struct NativeFunction {
   LamaValue (*adapter)(std::span<LamaValue>);
 };
 
+LamaValue Read(std::span<LamaValue>) { return Lread(); }
+
 LamaValue Write(std::span<LamaValue> arguments) {
   if (!IsInteger(arguments[0])) {
     throw Error("write: expected an integer");
@@ -34,6 +37,7 @@ LamaValue Write(std::span<LamaValue> arguments) {
 }
 
 constexpr NativeFunction kFunctions[] = {
+    {"read", 0, Read},
     {"write", 1, Write},
 };
 

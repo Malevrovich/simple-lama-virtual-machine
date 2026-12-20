@@ -5,10 +5,51 @@
 #include "lama/bytecode_reader.hpp"
 #include "lama/error.hpp"
 #include "lama/instructions/op.hpp"
+#include "lama/lama_value.hpp"
 #include "lama/module.hpp"
 #include "lama/vm.hpp"
 
 namespace lama {
+
+template <typename Instruction>
+BytecodeReader ReadJumpTarget(VM& vm) {
+  const auto [offset] = vm.ReadOperands<Instruction>();
+  const auto code = vm.CurrentModule().Code();
+  const BytecodeReader target(code, offset);
+  const auto opcode = static_cast<Opcode>(code[offset]);
+  if (opcode == Opcode::BEGIN || opcode == Opcode::BEGIN_CLOSURE || opcode == Opcode::END_OF_FILE) {
+    throw Error("{}: invalid jump target code+{} (opcode 0x{:02X})", Instruction::Mnemonic, offset,
+                static_cast<unsigned>(opcode));
+  }
+  return target;
+}
+
+using Jump = Op<Opcode::JMP, Operands<Uint32>>;
+
+template <>
+inline void Jump::Execute(VM& vm) {
+  vm.Reader() = ReadJumpTarget<Jump>(vm);
+}
+
+using JumpZero = Op<Opcode::CJMP_Z, Operands<Uint32>>;
+
+template <>
+inline void JumpZero::Execute(VM& vm) {
+  const auto target = ReadJumpTarget<JumpZero>(vm);
+  if (UnboxInteger(vm.Pop()) == 0) {
+    vm.Reader() = target;
+  }
+}
+
+using JumpNonzero = Op<Opcode::CJMP_NZ, Operands<Uint32>>;
+
+template <>
+inline void JumpNonzero::Execute(VM& vm) {
+  const auto target = ReadJumpTarget<JumpNonzero>(vm);
+  if (UnboxInteger(vm.Pop()) != 0) {
+    vm.Reader() = target;
+  }
+}
 
 using Begin = Op<Opcode::BEGIN, Operands<Uint32, Uint32>>;
 

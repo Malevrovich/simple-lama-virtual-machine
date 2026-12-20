@@ -1,14 +1,32 @@
 #pragma once
 
+#include "lama/instructions/arithmetic.hpp"    // IWYU pragma: export
 #include "lama/instructions/closures.hpp"      // IWYU pragma: export
 #include "lama/instructions/control_flow.hpp"  // IWYU pragma: export
 #include "lama/instructions/values.hpp"        // IWYU pragma: export
+#include "lama/instructions/variables.hpp"     // IWYU pragma: export
 
 namespace lama {
 
 template <typename... Instructions>
 struct InstructionList {};
 
-using ExecutableInstructions = InstructionList<Const, End, Begin, Call, Line>;
+// clang-format off
+using ExecutableInstructions = InstructionList<
+    Add, Sub, Mul, Div, Mod,
+    Lt, Le, Gt, Ge, Eq, Ne,
+    And, Or,
+
+    Const,
+    Jump, End,
+    Drop, Dup, Swap,
+
+    LoadGlobal, StoreGlobal,
+
+    JumpZero, JumpNonzero,
+    Begin, Call,
+    Line
+>;
+// clang-format on
 
 }  // namespace lama
