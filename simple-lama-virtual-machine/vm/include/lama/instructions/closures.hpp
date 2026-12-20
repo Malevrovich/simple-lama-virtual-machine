@@ -11,7 +11,6 @@
 #include "lama/error.hpp"
 #include "lama/instructions/control_flow.hpp"
 #include "lama/instructions/op.hpp"
-#include "lama/instructions/variables.hpp"
 #include "lama/lama_value.hpp"
 #include "lama/module.hpp"
 #include "lama/module_table.hpp"
@@ -48,13 +47,15 @@ inline void RequireClosureEntry(const Module& module, std::size_t offset, std::s
   }
 }
 
+using Closure = Op<Opcode::CLOSURE>;
+
 inline LamaValue ReadCaptureSource(VM& vm) {
   auto& reader = vm.Reader();
   const auto ip = reader.IP();
   const auto kind = reader.Read<std::uint8_t>();
   switch (static_cast<CaptureKind>(kind)) {
     case CaptureKind::Global:
-      return ResolveGlobal(vm, reader.Read<Reference>());
+      return vm.ResolveGlobal(reader.Read<Reference>(), Closure::Mnemonic).Load();
     case CaptureKind::Local:
       return vm.Local(reader.Read<Uint32>());
     case CaptureKind::Argument:
@@ -66,8 +67,6 @@ inline LamaValue ReadCaptureSource(VM& vm) {
   }
   throw Error("code+{}: CLOSURE: invalid capture kind {}", ip, kind);
 }
-
-using Closure = Op<Opcode::CLOSURE>;
 
 template <>
 inline void Closure::Execute(VM& vm) {

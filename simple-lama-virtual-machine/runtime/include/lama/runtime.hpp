@@ -17,13 +17,15 @@ namespace lama {
 class Runtime {
  public:
   using Adapter = LamaValue (*)(std::span<LamaValue>);
+  using GlobalAddress = void**;
 
   Runtime(std::span<LamaValue> roots, std::span<char*> arguments);
   ~Runtime();
   Runtime(const Runtime&) = delete;
   Runtime& operator=(const Runtime&) = delete;
 
-  Adapter TryResolve(std::string_view name, std::size_t arity, std::string_view caller) const;
+  Adapter TryResolveFunction(std::string_view name, std::size_t arity, std::string_view caller) const;
+  GlobalAddress TryResolveGlobal(std::string_view name) const noexcept;
   void PublishRoots(std::span<LamaValue> roots) noexcept;
 };
 

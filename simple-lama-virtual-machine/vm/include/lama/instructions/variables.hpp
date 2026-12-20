@@ -1,28 +1,17 @@
 #pragma once
 
 #include "lama/bytecode_reader.hpp"
-#include "lama/error.hpp"
 #include "lama/instructions/op.hpp"
-#include "lama/lama_value.hpp"
 #include "lama/vm.hpp"
 
 namespace lama {
-
-inline LamaValue& ResolveGlobal(VM& vm, Reference reference) {
-  if (!reference.IsExternal()) {
-    return vm.Global(reference.Offset());
-  }
-
-  const auto name = vm.CurrentModule().RequireString(reference.Offset(), "global name");
-  throw Error("unsupported external global '{}'", name);
-}
 
 using LoadGlobal = Op<Opcode::LD_GLO, Operands<Reference>>;
 
 template <>
 inline void LoadGlobal::Execute(VM& vm) {
   const auto [source] = vm.ReadOperands<LoadGlobal>();
-  vm.Push(ResolveGlobal(vm, source));
+  vm.Push(vm.ResolveGlobal(source, LoadGlobal::Mnemonic).Load());
 }
 
 using LoadLocal = Op<Opcode::LD_LOC, Operands<Uint32>>;
@@ -46,8 +35,8 @@ using StoreGlobal = Op<Opcode::ST_GLO, Operands<Reference>>;
 template <>
 inline void StoreGlobal::Execute(VM& vm) {
   const auto [target] = vm.ReadOperands<StoreGlobal>();
-  auto& slot = ResolveGlobal(vm, target);
-  slot = vm.RequireOperands(1).front();
+  const auto slot = vm.ResolveGlobal(target, StoreGlobal::Mnemonic);
+  slot.Store(vm.RequireOperands(1).front());
 }
 
 using StoreLocal = Op<Opcode::ST_LOC, Operands<Uint32>>;

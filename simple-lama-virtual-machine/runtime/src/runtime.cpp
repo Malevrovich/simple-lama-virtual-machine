@@ -13,6 +13,7 @@ extern "C" {
 #include "lama/objects.hpp"
 
 extern "C" {
+extern void* global_sysargs;
 void set_args(aint argc, char* argv[]);
 aint Lread();
 aint Lwrite(aint value);
@@ -55,7 +56,7 @@ Runtime::Runtime(std::span<LamaValue> roots, std::span<char*> arguments) {
 
 Runtime::~Runtime() { __shutdown(); }
 
-Runtime::Adapter Runtime::TryResolve(std::string_view name, std::size_t arity, std::string_view caller) const {
+Runtime::Adapter Runtime::TryResolveFunction(std::string_view name, std::size_t arity, std::string_view caller) const {
   for (const auto& function : kFunctions) {
     if (function.name != name) {
       continue;
@@ -66,6 +67,10 @@ Runtime::Adapter Runtime::TryResolve(std::string_view name, std::size_t arity, s
     return function.adapter;
   }
   return nullptr;
+}
+
+Runtime::GlobalAddress Runtime::TryResolveGlobal(std::string_view name) const noexcept {
+  return name == "sysargs" ? &global_sysargs : nullptr;
 }
 
 }  // namespace lama

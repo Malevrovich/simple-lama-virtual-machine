@@ -45,7 +45,7 @@ class VM {
   void Apply(std::size_t count, auto operation) { operands_.Apply(count, std::move(operation)); }
   void ApplyRuntime(std::size_t count, auto operation);
 
-  LamaValue& Global(std::size_t index) { return globals_.At(*module_, index); }
+  GlobalSlot ResolveGlobal(Reference reference, std::string_view caller);
   LamaValue& Argument(std::size_t index) { return operands_.Values()[calls_.ArgumentSlot(index)]; }
   LamaValue& Local(std::size_t index) { return operands_.Values()[calls_.LocalSlot(index)]; }
   LamaValue Closure() { return operands_.Values()[calls_.ClosureSlot()]; }
@@ -98,6 +98,20 @@ inline const LoadedModule& VM::LoadedModuleAt(std::size_t index) const {
   return modules[index];
 }
 
+inline GlobalSlot VM::ResolveGlobal(Reference reference, std::string_view caller) {
+  if (!reference.IsExternal()) {
+    return globals_.At(*module_, reference.Offset());
+  }
+
+  const auto name = CurrentModule().RequireString(reference.Offset(), "global name", caller);
+  const auto target = program_.ResolveImport(CurrentModule(), name, PublicSymbol::Kind::Global, caller,
+                                             [&] { return runtime_.TryResolveGlobal(name); });
+  if (const auto* symbol = std::get_if<SymbolLocation>(&target)) {
+    return globals_.At(symbol->module, symbol->position);
+  }
+  return GlobalSlot{*std::get<Runtime::GlobalAddress>(target)};
+}
+
 inline VM::Function VM::ResolveFunction(const LoadedModule& origin, Reference target, std::uint32_t arguments,
                                         std::string_view caller) const {
   if (!target.IsExternal()) {
@@ -106,7 +120,7 @@ inline VM::Function VM::ResolveFunction(const LoadedModule& origin, Reference ta
 
   const auto name = origin.bytecode.RequireString(target.Offset(), "function name", caller);
   return program_.ResolveImport(origin.bytecode, name, PublicSymbol::Kind::Function, caller,
-                                [&] { return runtime_.TryResolve(name, arguments, caller); });
+                                [&] { return runtime_.TryResolveFunction(name, arguments, caller); });
 }
 
 inline void VM::Call(SymbolLocation function, std::uint32_t arguments, bool has_closure) {
