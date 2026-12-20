@@ -28,9 +28,15 @@ add_library(lama-bytecode STATIC
 target_include_directories(lama-bytecode PUBLIC simple-lama-virtual-machine/bytecode/include)
 target_link_libraries(lama-bytecode PUBLIC lama-binary-io lama-error)
 
-add_library(lama-runtime STATIC simple-lama-virtual-machine/runtime/src/runtime.cpp)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(LIBFFI REQUIRED IMPORTED_TARGET libffi)
+
+add_library(lama-runtime STATIC
+    simple-lama-virtual-machine/runtime/src/formatted.cpp
+    simple-lama-virtual-machine/runtime/src/runtime.cpp
+)
 target_include_directories(lama-runtime PUBLIC simple-lama-virtual-machine/runtime/include)
-target_link_libraries(lama-runtime PUBLIC lama-runtime-c lama-error)
+target_link_libraries(lama-runtime PUBLIC lama-runtime-c lama-error PRIVATE PkgConfig::LIBFFI)
 
 add_library(lama-vm STATIC
     simple-lama-virtual-machine/vm/src/call_stack.cpp
