@@ -1,7 +1,11 @@
 #pragma once
 
+#include <cstddef>
+
 #include "lama/bytecode_reader.hpp"
+#include "lama/error.hpp"
 #include "lama/instructions/op.hpp"
+#include "lama/module.hpp"
 #include "lama/vm.hpp"
 
 namespace lama {
@@ -14,6 +18,16 @@ inline void Begin::Execute(VM& vm) {
   vm.Begin(arguments, locals);
 }
 
+inline void RequireBegin(const Module& module, std::size_t ip) {
+  const auto code = module.Code();
+  if (ip >= code.size()) {
+    throw Error("function entry code+{} outside code section ({} bytes)", ip, code.size());
+  }
+  if (code[ip] != static_cast<std::byte>(Begin::Code)) {
+    throw Error("code+{}: expected BEGIN, got opcode 0x{:02X}", ip, std::to_integer<unsigned>(code[ip]));
+  }
+}
+
 using End = Op<Opcode::END, Operands<>>;
 
 template <>
@@ -24,7 +38,26 @@ inline void End::Execute(VM& vm) {
 using Call = Op<Opcode::CALL, Operands<Reference, Uint32>>;
 
 template <>
-void Call::Execute(VM& vm);
+inline void Call::Execute(VM& vm) {
+  const auto [target, arguments] = vm.ReadOperands<Call>();
+  const auto& module = vm.CurrentModule();
+  const auto code = module.Code();
+  const auto resume = vm.Reader().IP();
+  if (resume >= code.size() || code[resume] == static_cast<std::byte>(Opcode::END_OF_FILE)) {
+    throw Error("CALL: missing return instruction at code+{}", resume);
+  }
+
+  if (target.external) {
+    const auto name = module.StringAt(target.offset);
+    if (!name) {
+      throw Error("CALL: function name offset {} outside string table", target.offset);
+    }
+    return vm.CallExternal(*name, arguments);
+  }
+
+  RequireBegin(module, target.offset);
+  vm.Call(module, target.offset, arguments);
+}
 
 using Line = Op<Opcode::LINE, Operands<Uint32>>;
 

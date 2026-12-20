@@ -24,10 +24,13 @@ add_library(lama-bytecode STATIC simple-lama-virtual-machine/bytecode/src/module
 target_include_directories(lama-bytecode PUBLIC simple-lama-virtual-machine/bytecode/include)
 target_link_libraries(lama-bytecode PUBLIC lama-binary-io lama-error)
 
+add_library(lama-runtime STATIC simple-lama-virtual-machine/runtime/src/runtime.cpp)
+target_include_directories(lama-runtime PUBLIC simple-lama-virtual-machine/runtime/include)
+target_link_libraries(lama-runtime PUBLIC lama-runtime-c lama-error)
+
 add_library(lama-vm STATIC
     simple-lama-virtual-machine/vm/src/call_stack.cpp
     simple-lama-virtual-machine/vm/src/instructions/closures.cpp
-    simple-lama-virtual-machine/vm/src/instructions/control_flow.cpp
     simple-lama-virtual-machine/vm/src/vm.cpp
 )
 target_include_directories(lama-vm PUBLIC simple-lama-virtual-machine/vm/include)

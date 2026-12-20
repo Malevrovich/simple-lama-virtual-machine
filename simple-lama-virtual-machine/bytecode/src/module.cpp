@@ -10,6 +10,7 @@
 
 #include "binary_io/bytes.hpp"
 #include "lama/error.hpp"
+#include "lama/opcode.hpp"
 
 namespace lama {
 
@@ -127,6 +128,9 @@ void Module::ReadLayout() {
   image_.code = rest.subspan(image_.symbols.size());
   if (image_.code.empty()) {
     throw Error("byte {}: empty code section", image_.file.size());
+  }
+  if (image_.code.back() != static_cast<std::byte>(Opcode::END_OF_FILE)) {
+    throw Error("byte {}: code section must end with EOF (0xFF)", image_.file.size() - 1);
   }
 }
 

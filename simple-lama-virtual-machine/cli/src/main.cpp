@@ -1,4 +1,5 @@
 #include <iostream>
+#include <span>
 
 #include "lama/error.hpp"
 #include "lama/module.hpp"
@@ -12,7 +13,8 @@ int main(int argc, char* argv[]) {
 
   try {
     static const auto module = lama::Module::Load(argv[1]);
-    static lama::VM vm(module);
+    static lama::VM vm(module, std::span(argv, argc).subspan(1));
+    vm.Run();
     return 0;
   } catch (const lama::Error& error) {
     std::cerr << argv[1] << ": " << error.what() << '\n';

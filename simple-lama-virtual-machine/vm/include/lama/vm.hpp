@@ -3,14 +3,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 #include "lama/bytecode_reader.hpp"
 #include "lama/call_stack.hpp"
-#include "lama/error.hpp"
 #include "lama/global_variables.hpp"
 #include "lama/lama_value.hpp"
 #include "lama/module.hpp"
 #include "lama/operand_stack.hpp"
+#include "lama/runtime.hpp"
 #include "lama/value_storage.hpp"
 
 namespace lama {
@@ -18,8 +19,10 @@ namespace lama {
 class VM {
  public:
   // Keep the VM in static storage and modules at stable addresses.
-  explicit VM(const Module& module);
-  VM(const Module&&) = delete;
+  VM(const Module& module, std::span<char*> arguments);
+  VM(const Module&&, std::span<char*>) = delete;
+
+  void Run();
 
   const Module& CurrentModule() const noexcept { return *module_; }
   BytecodeReader& Reader() noexcept { return reader_; }
@@ -40,6 +43,7 @@ class VM {
 
   void Call(const Module& module, std::size_t ip, std::uint32_t arguments, bool has_closure = false);
   void Call(const Module&&, std::size_t, std::uint32_t, bool = false) = delete;
+  void CallExternal(std::string_view name, std::uint32_t arguments);
   void Begin(std::uint32_t arguments, std::uint32_t locals) { calls_.Begin(operands_, arguments, locals); }
   void Return();
 
@@ -50,6 +54,7 @@ class VM {
   GlobalVariables globals_;
   OperandStack operands_;
   CallStack calls_;
+  Runtime runtime_;
 };
 
 template <typename Instruction>
@@ -58,14 +63,15 @@ auto VM::ReadOperands() {
 }
 
 inline void VM::Call(const Module& module, std::size_t ip, std::uint32_t arguments, bool has_closure) {
-  if (reader_.IP() == module_->Code().size()) {
-    throw Error("missing return instruction at code+{}", reader_.IP());
-  }
-
   const BytecodeReader target(module.Code(), ip);
   calls_.Call(operands_, {module_, reader_.IP()}, arguments, has_closure);
   reader_ = target;
   module_ = &module;
+}
+
+inline void VM::CallExternal(std::string_view name, std::uint32_t arguments) {
+  operands_.Apply(arguments,
+                  [this, name](std::span<LamaValue> inputs) { return runtime_.Call(name, inputs, LiveRoots()); });
 }
 
 inline void VM::Return() {

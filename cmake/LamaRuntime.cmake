@@ -22,9 +22,9 @@ if(NOT runtime_archive)
 endif()
 
 add_custom_target(lama-runtime-archive DEPENDS "${runtime_archive}")
-add_library(lama-runtime STATIC IMPORTED)
-set_target_properties(lama-runtime PROPERTIES
+add_library(lama-runtime-c STATIC IMPORTED)
+set_target_properties(lama-runtime-c PROPERTIES
     IMPORTED_LOCATION "${runtime_archive}"
     INTERFACE_INCLUDE_DIRECTORIES "${LAMA_RUNTIME_SOURCE_DIR}"
 )
-add_dependencies(lama-runtime lama-runtime-archive)
+add_dependencies(lama-runtime-c lama-runtime-archive)

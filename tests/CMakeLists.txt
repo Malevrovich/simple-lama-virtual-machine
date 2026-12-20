@@ -13,6 +13,7 @@ set_tests_properties(prepare-lama-bytecode PROPERTIES FIXTURES_SETUP lama_byteco
 set(dune_workspace --root "${corpus}" --build-dir "${CMAKE_CURRENT_BINARY_DIR}/vm-golden")
 add_test(NAME vm-golden
     COMMAND "${CMAKE_COMMAND}" -E env "LAMA_VM=$<TARGET_FILE:simple-lama-virtual-machine>" "BYTECODE_DIR=${bytecode}"
+        "BUILD_PATH_PREFIX_MAP=$BYTECODE_DIR=${bytecode}"
         dune runtest ${dune_workspace} --force ${snapshots}
     WORKING_DIRECTORY "${corpus}"
 )

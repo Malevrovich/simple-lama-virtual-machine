@@ -21,6 +21,9 @@ class OperandStack {
   void Push(LamaValue value);
   LamaValue Pop();
 
+  template <typename Operation>
+  void Apply(std::size_t count, Operation operation);
+
   std::span<LamaValue> Values() noexcept { return slots_.first(top_); }
 
   std::size_t TakeInputs(std::size_t count);
@@ -58,6 +61,20 @@ inline LamaValue OperandStack::Pop() {
   const auto value = RequireOperands(1).front();
   --top_;
   return value;
+}
+
+template <typename Operation>
+void OperandStack::Apply(std::size_t count, Operation operation) {
+  const auto inputs = RequireOperands(count);
+  if (count == 0) {
+    RequireSpace(1);
+  }
+
+  // Keep the inputs live until the operation returns, even if it triggers GC.
+  const auto result = operation(inputs);
+  const auto result_slot = top_ - count;
+  slots_[result_slot] = result;
+  top_ = result_slot + 1;
 }
 
 inline std::size_t OperandStack::TakeInputs(std::size_t count) {
