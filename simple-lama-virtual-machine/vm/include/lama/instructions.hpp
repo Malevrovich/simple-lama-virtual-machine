@@ -21,7 +21,8 @@ using ExecutableInstructions = InstructionList<
     Jump, End,
     Drop, Dup, Swap,
 
-    LoadGlobal, StoreGlobal,
+    LoadGlobal, LoadLocal, LoadArgument,
+    StoreGlobal, StoreLocal, StoreArgument,
 
     JumpZero, JumpNonzero,
     Begin, Call,
