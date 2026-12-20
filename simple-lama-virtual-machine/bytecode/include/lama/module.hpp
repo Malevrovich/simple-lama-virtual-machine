@@ -1,7 +1,9 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits.h>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -28,6 +30,7 @@ class Module {
   Module& operator=(Module&& other) noexcept;
   ~Module();
 
+  const char* Name() const noexcept { return image_.name.data(); }
   std::size_t GlobalCount() const noexcept { return image_.globals; }
   std::size_t ImportCount() const noexcept { return image_.imports.size() / kImportSize; }
   std::size_t PublicSymbolCount() const noexcept { return image_.symbols.size() / kSymbolSize; }
@@ -43,6 +46,7 @@ class Module {
   static constexpr std::size_t kSymbolSize = 9;
 
   struct Image {
+    std::array<char, NAME_MAX + 1> name{};
     std::span<std::byte> file;
     std::size_t globals = 0;
     std::span<const char> strings;
@@ -58,6 +62,7 @@ class Module {
   };
 
   Module() = default;
+  void SetName(std::string_view path);
   void MapFile(const char* path);
   void ReadLayout();
   void ValidateTables() const;

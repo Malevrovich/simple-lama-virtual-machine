@@ -46,9 +46,21 @@ Module& Module::operator=(Module&& other) noexcept {
 Module Module::Load(const char* path) {
   Module module;
   module.MapFile(path);
+  module.SetName(path);
   module.ReadLayout();
   module.ValidateTables();
   return module;
+}
+
+void Module::SetName(std::string_view path) {
+  const auto slash = path.rfind('/');
+  if (slash != std::string_view::npos) {
+    path.remove_prefix(slash + 1);
+  }
+  if (path.ends_with(".bc")) {
+    path.remove_suffix(3);
+  }
+  path.copy(image_.name.data(), NAME_MAX);
 }
 
 void Module::MapFile(const char* path) {
