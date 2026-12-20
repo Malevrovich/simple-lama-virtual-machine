@@ -9,6 +9,7 @@
 #include "lama/instructions.hpp"
 #include "lama/module.hpp"
 #include "lama/opcode.hpp"
+#include "lama/program.hpp"
 
 namespace lama {
 namespace {
@@ -39,25 +40,40 @@ constexpr auto kDispatchTable = MakeDispatchTable(ExecutableInstructions{});
 
 }  // namespace
 
-VM::VM(const Module& module, std::span<char*> arguments)
-    : module_(&module),
-      reader_(module.Code()),
-      values_(module.GlobalCount()),
+VM::VM(const Program& program, std::span<char*> arguments)
+    : program_(program),
+      module_(&program.InitializationOrder().front()),
+      reader_(CurrentModule().Code()),
+      values_(program.GlobalCount()),
       globals_(values_.GlobalSlots()),
       operands_(values_.StackSlots()),
       runtime_(LiveRoots(), arguments) {}
 
 void VM::Run() {
-  RequireBegin(CurrentModule(), 0);
   try {
-    while (!Finished()) {
-      const auto opcode = reader_.Read<std::uint8_t>();
-      kDispatchTable[opcode](*this);
+    for (const auto& module : program_.InitializationOrder()) {
+      RunModule(module);
     }
   } catch (Error& error) {
+    if (module_ != &program_.InitializationOrder().back()) {
+      error.SetModuleName(CurrentModule().Name());
+    }
     error.SetLine(calls_.CurrentLine());
     throw;
   }
+}
+
+void VM::RunModule(const LoadedModule& module) {
+  module_ = &module;
+  reader_.Reset(CurrentModule().Code());
+  RequireBegin(CurrentModule(), 0);
+  calls_.StartRoot();
+
+  while (!calls_.Empty()) {
+    const auto opcode = reader_.Read<std::uint8_t>();
+    kDispatchTable[opcode](*this);
+  }
+  Pop();
 }
 
 }  // namespace lama

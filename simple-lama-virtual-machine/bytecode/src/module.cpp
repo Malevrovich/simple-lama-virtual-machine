@@ -3,10 +3,12 @@
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
+#include <optional>
 #include <string_view>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <utility>
 
 #include "binary_io/bytes.hpp"
 #include "lama/error.hpp"
@@ -44,8 +46,29 @@ Module& Module::operator=(Module&& other) noexcept {
 }
 
 Module Module::Load(const char* path) {
+  auto module = TryLoad(path);
+  if (!module) {
+    throw Error("cannot open file: {}", std::strerror(ENOENT));
+  }
+  return std::move(*module);
+}
+
+std::optional<Module> Module::TryLoad(const char* path) {
+  const int fd = ::open(path, O_RDONLY | O_NONBLOCK);
+  if (fd < 0) {
+    if (errno == ENOENT) {
+      return std::nullopt;
+    }
+    ThrowSystemError("cannot open file");
+  }
+
+  struct CloseFile {
+    int fd;
+    ~CloseFile() { ::close(fd); }
+  } close_file{fd};
+
   Module module;
-  module.MapFile(path);
+  module.MapFile(fd);
   module.SetName(path);
   module.ReadLayout();
   module.ValidateTables();
@@ -60,20 +83,13 @@ void Module::SetName(std::string_view path) {
   if (path.ends_with(".bc")) {
     path.remove_suffix(3);
   }
-  path.copy(image_.name.data(), NAME_MAX);
+  if (path.size() > NAME_MAX) {
+    throw Error("module name too long");
+  }
+  path.copy(image_.name.data(), path.size());
 }
 
-void Module::MapFile(const char* path) {
-  const int fd = ::open(path, O_RDONLY | O_NONBLOCK);
-  if (fd < 0) {
-    ThrowSystemError("cannot open file");
-  }
-
-  struct CloseFile {
-    int fd;
-    ~CloseFile() { ::close(fd); }
-  } close_file{fd};
-
+void Module::MapFile(int fd) {
   struct stat info {};
   if (::fstat(fd, &info) < 0) {
     ThrowSystemError("cannot get file size");

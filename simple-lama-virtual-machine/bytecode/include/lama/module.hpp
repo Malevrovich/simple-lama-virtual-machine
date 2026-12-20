@@ -25,6 +25,8 @@ struct PublicSymbol {
 class Module {
  public:
   static Module Load(const char* path);
+  // Only a missing file (ENOENT) permits trying another search path.
+  static std::optional<Module> TryLoad(const char* path);
 
   Module(Module&& other) noexcept : image_(std::exchange(other.image_, {})) {}
   Module& operator=(Module&& other) noexcept;
@@ -61,9 +63,10 @@ class Module {
     PublicSymbol::Kind kind;
   };
 
+  friend struct LoadedModule;
   Module() = default;
   void SetName(std::string_view path);
-  void MapFile(const char* path);
+  void MapFile(int fd);
   void ReadLayout();
   void ValidateTables() const;
 

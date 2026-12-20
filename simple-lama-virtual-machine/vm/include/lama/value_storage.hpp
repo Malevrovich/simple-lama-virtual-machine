@@ -34,7 +34,7 @@ class ValueStorage {
 
 inline ValueStorage::ValueStorage(std::size_t global_count) : global_count_(global_count) {
   if (global_count > kCapacity) {
-    throw Error("module declares {} globals, value storage holds {} slots", global_count, kCapacity);
+    throw Error("program declares {} globals, value storage holds {} slots", global_count, kCapacity);
   }
 }
 

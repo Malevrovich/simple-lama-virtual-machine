@@ -8,6 +8,14 @@
 
 namespace lama {
 
+void CallStack::StartRoot() {
+  if (!Empty()) {
+    throw Error("cannot start a module with active call frames");
+  }
+  frames_[0] = {.line = kNoLine};
+  depth_ = 1;
+}
+
 void CallStack::Begin(OperandStack& operands, std::uint32_t arguments, std::uint32_t locals) {
   auto& frame = frames_[CurrentIndex()];
   if (frame.begun) {

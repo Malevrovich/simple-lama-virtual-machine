@@ -95,7 +95,7 @@ void Invoke(VM& vm, Reference target, Uint32 arguments) {
   if constexpr (!has_closure) {
     RequireBegin(module, target.Offset());
   }
-  vm.Call(module, target.Offset(), arguments, has_closure);
+  vm.Call(target.Offset(), arguments, has_closure);
 }
 
 using Call = Op<Opcode::CALL, Operands<Reference, Uint32>>;

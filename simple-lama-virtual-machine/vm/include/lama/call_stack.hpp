@@ -10,10 +10,10 @@
 
 namespace lama {
 
-class Module;
+struct LoadedModule;
 
 struct ReturnAddress {
-  const Module* module;
+  const LoadedModule* module;
   std::size_t ip;
 };
 
@@ -21,7 +21,7 @@ class CallStack {
  public:
   static constexpr std::size_t kCapacity = 1 << 16;
 
-  CallStack() { frames_[0] = {.line = kNoLine}; }
+  CallStack() = default;
   CallStack(const CallStack&) = delete;
   CallStack& operator=(const CallStack&) = delete;
 
@@ -33,6 +33,7 @@ class CallStack {
   std::size_t LocalSlot(std::size_t index) const;
   std::size_t ClosureSlot() const;
 
+  void StartRoot();
   void Call(OperandStack& operands, ReturnAddress resume, std::uint32_t arguments, bool has_closure);
   void Begin(OperandStack& operands, std::uint32_t arguments, std::uint32_t locals);
   ReturnAddress End(OperandStack& operands);
@@ -59,7 +60,7 @@ class CallStack {
   const Frame& Active() const;
 
   std::array<Frame, kCapacity> frames_;
-  std::size_t depth_ = 1;
+  std::size_t depth_ = 0;
 };
 
 inline std::size_t CallStack::CurrentIndex() const {

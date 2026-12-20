@@ -20,7 +20,11 @@ add_library(lama-error INTERFACE)
 target_include_directories(lama-error INTERFACE simple-lama-virtual-machine/error/include)
 target_compile_features(lama-error INTERFACE cxx_std_20)
 
-add_library(lama-bytecode STATIC simple-lama-virtual-machine/bytecode/src/module.cpp)
+add_library(lama-bytecode STATIC
+    simple-lama-virtual-machine/bytecode/src/module.cpp
+    simple-lama-virtual-machine/bytecode/src/module_table.cpp
+    simple-lama-virtual-machine/bytecode/src/program.cpp
+)
 target_include_directories(lama-bytecode PUBLIC simple-lama-virtual-machine/bytecode/include)
 target_link_libraries(lama-bytecode PUBLIC lama-binary-io lama-error)
 
