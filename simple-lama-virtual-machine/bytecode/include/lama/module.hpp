@@ -38,10 +38,17 @@ class Module {
   std::size_t ImportCount() const noexcept { return image_.imports.size() / kImportSize; }
   std::size_t PublicSymbolCount() const noexcept { return image_.symbols.size() / kSymbolSize; }
   std::span<const std::byte> Code() const noexcept { return image_.code; }
+  std::span<const std::byte> CodeWithoutEof() const noexcept { return image_.code.first(image_.code.size() - 1); }
 
-  std::string_view RequireString(std::size_t offset, std::string_view description, std::string_view command = {}) const;
+  void CheckGlobalIndex(std::size_t index) const;
+  void CheckStringOffset(std::size_t offset, std::string_view description, std::string_view command) const;
+  std::string_view RequireString(std::size_t offset, std::string_view description, std::string_view command) const;
   std::optional<std::string_view> ImportAt(std::size_t index) const noexcept;
   std::optional<PublicSymbol> PublicSymbolAt(std::size_t index) const noexcept;
+
+  // visit(offset) receives each exported function's byte offset in the code section.
+  template <typename Visitor>
+  void ForEachPublicFunction(Visitor visit) const;
 
  private:
   using Bytes = std::span<const std::byte>;
@@ -94,11 +101,22 @@ inline Module::SymbolRecord Module::ReadSymbol(std::span<const std::byte, kSymbo
           .kind = static_cast<PublicSymbol::Kind>(entry[8])};
 }
 
+inline void Module::CheckGlobalIndex(std::size_t index) const {
+  if (index >= GlobalCount()) {
+    throw Error("global index {} out of range ({} globals)", index, GlobalCount());
+  }
+}
+
+inline void Module::CheckStringOffset(std::size_t offset, std::string_view description,
+                                      std::string_view command) const {
+  if (offset >= image_.strings.size()) {
+    throw Error("{}: {} offset {} outside string table", command, description, offset);
+  }
+}
+
 inline std::string_view Module::RequireString(std::size_t offset, std::string_view description,
                                               std::string_view command) const {
-  if (offset >= image_.strings.size()) {
-    throw Error("{}{}{} offset {} outside string table", command, command.empty() ? "" : ": ", description, offset);
-  }
+  CheckStringOffset(offset, description, command);
   return std::string_view(image_.strings.data() + offset);
 }
 
@@ -119,6 +137,18 @@ inline std::optional<PublicSymbol> Module::PublicSymbolAt(std::size_t index) con
   const auto record = ReadSymbol(SymbolEntry(index));
   return PublicSymbol{image_.strings.data() + record.name_offset, record.kind,
                       static_cast<std::size_t>(record.position)};
+}
+
+template <typename Visitor>
+void Module::ForEachPublicFunction(Visitor visit) const {
+  static_assert(requires { visit(std::size_t{}); }, "Expected visit(code_offset)");
+
+  for (std::size_t i = 0; i < PublicSymbolCount(); ++i) {
+    const auto record = ReadSymbol(SymbolEntry(i));
+    if (record.kind == PublicSymbol::Kind::Function) {
+      visit(static_cast<std::size_t>(record.position));
+    }
+  }
 }
 
 }  // namespace lama

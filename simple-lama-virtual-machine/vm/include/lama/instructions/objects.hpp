@@ -3,37 +3,28 @@
 #include <cstddef>
 #include <span>
 
-#include "lama/bytecode_reader.hpp"
-#include "lama/instructions/op.hpp"
+#include "lama/instruction_set.hpp"
 #include "lama/lama_value.hpp"
+#include "lama/module.hpp"
 #include "lama/objects.hpp"
 #include "lama/vm.hpp"
 
 namespace lama {
 
-using BuildArray = Op<Opcode::BARRAY, Operands<Uint32>>;
-
-template <>
-inline void BuildArray::Execute(VM& vm) {
-  const auto [count] = vm.ReadOperands<BuildArray>();
+inline void Execute(BuildArray op, VM& vm) {
+  const auto [count] = op.ReadOperands(vm.Reader());
   vm.ApplyRuntime(count, BuildFromStack<Barray>);
 }
 
-using String = Op<Opcode::STRING, Operands<Uint32>>;
-
-template <>
-inline void String::Execute(VM& vm) {
-  const auto [offset] = vm.ReadOperands<String>();
-  const auto literal = vm.CurrentModule().RequireString(offset, "literal", String::Mnemonic);
+inline void Execute(String op, VM& vm) {
+  const auto [offset] = op.ReadOperands(vm.Reader());
+  const auto literal = vm.CurrentModule().RequireString(offset, "literal", op.Mnemonic);
   vm.ApplyRuntime(0, [literal](std::span<LamaValue>) { return MakeString(literal.data()); });
 }
 
-using BuildSexp = Op<Opcode::SEXP, Operands<Uint32, Uint32>>;
-
-template <>
-inline void BuildSexp::Execute(VM& vm) {
-  const auto [offset, count] = vm.ReadOperands<BuildSexp>();
-  const auto name = vm.CurrentModule().RequireString(offset, "tag", BuildSexp::Mnemonic);
+inline void Execute(BuildSexp op, VM& vm) {
+  const auto [offset, count] = op.ReadOperands(vm.Reader());
+  const auto name = vm.CurrentModule().RequireString(offset, "tag", op.Mnemonic);
 
   // Report underflow in fields, before adding the trailing tag required by Bsexp.
   vm.RequireOperands(count);
@@ -41,18 +32,8 @@ inline void BuildSexp::Execute(VM& vm) {
   vm.ApplyRuntime(static_cast<std::size_t>(count) + 1, BuildFromStack<Bsexp>);
 }
 
-using LoadElement = Op<Opcode::ELEM, Operands<>>;
+inline void Execute(LoadElement, VM& vm) { vm.Apply(2, ReadElement); }
 
-template <>
-inline void LoadElement::Execute(VM& vm) {
-  vm.Apply(2, ReadElement);
-}
-
-using StoreElement = Op<Opcode::STA, Operands<>>;
-
-template <>
-inline void StoreElement::Execute(VM& vm) {
-  vm.Apply(3, WriteElement);
-}
+inline void Execute(StoreElement, VM& vm) { vm.Apply(3, WriteElement); }
 
 }  // namespace lama

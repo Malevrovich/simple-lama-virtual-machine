@@ -1,6 +1,7 @@
 #include "lama/module.hpp"
 
 #include <cerrno>
+#include <cstddef>
 #include <cstring>
 #include <fcntl.h>
 #include <optional>
@@ -20,7 +21,7 @@ using binary_io::Parse;
 
 namespace {
 
-constexpr std::size_t kHeaderSize = 24;
+constexpr int kHeaderSize = 24;
 
 bool InRange(std::int32_t index, std::size_t count) noexcept {
   return index >= 0 && static_cast<std::size_t>(index) < count;
@@ -100,6 +101,9 @@ void Module::MapFile(int fd) {
   if (info.st_size < kHeaderSize) {
     throw Error("byte 0: truncated header (expected {} bytes)", kHeaderSize);
   }
+  if (!std::in_range<std::ptrdiff_t>(info.st_size)) {
+    throw Error("file too large to map ({} bytes)", info.st_size);
+  }
 
   const auto size = static_cast<std::size_t>(info.st_size);
   void* data = ::mmap(nullptr, size, PROT_READ, MAP_PRIVATE, fd, 0);
@@ -118,41 +122,35 @@ void Module::ReadLayout() {
     throw Error("byte 4: unsupported bytecode version (expected 1)");
   }
 
-  const auto string_size = Parse<std::int32_t>(header.subspan<8, 4>());
-  const auto globals = Parse<std::int32_t>(header.subspan<12, 4>());
-  const auto imports = Parse<std::int32_t>(header.subspan<16, 4>());
-  const auto symbols = Parse<std::int32_t>(header.subspan<20, 4>());
-  if (string_size < 0) {
-    throw Error("byte 8: negative string table size");
-  }
-  if (globals < 0) {
-    throw Error("byte 12: negative global variable count");
-  }
-  if (imports < 0) {
-    throw Error("byte 16: negative import count");
-  }
-  if (symbols < 0) {
-    throw Error("byte 20: negative public symbol count");
-  }
-  image_.globals = static_cast<std::size_t>(globals);
+  const auto read_count = [header](std::size_t offset, std::string_view field) {
+    const auto value = Parse<std::int32_t>(header.subspan(offset).first<4>());
+    if (value < 0) {
+      throw Error("byte {}: negative {}", offset, field);
+    }
+    return static_cast<std::size_t>(value);
+  };
+  const auto string_size = read_count(8, "string table size");
+  image_.globals = read_count(12, "global variable count");
+  const auto imports = read_count(16, "import count");
+  const auto symbols = read_count(20, "public symbol count");
 
   Bytes rest = image_.file.subspan(kHeaderSize);
   if (string_size > rest.size()) {
     throw Error("byte 8: string table extends past end of file");
   }
-  image_.strings = {reinterpret_cast<const char*>(rest.data()), static_cast<std::size_t>(string_size)};
-  rest = rest.subspan(image_.strings.size());
+  image_.strings = {reinterpret_cast<const char*>(rest.data()), string_size};
+  rest = rest.subspan(string_size);
 
   if (imports > rest.size() / kImportSize) {
     throw Error("byte 16: import table extends past end of file");
   }
-  image_.imports = rest.first(static_cast<std::size_t>(imports) * kImportSize);
+  image_.imports = rest.first(imports * kImportSize);
   rest = rest.subspan(image_.imports.size());
 
   if (symbols > rest.size() / kSymbolSize) {
     throw Error("byte 20: public symbol table extends past end of file");
   }
-  image_.symbols = rest.first(static_cast<std::size_t>(symbols) * kSymbolSize);
+  image_.symbols = rest.first(symbols * kSymbolSize);
   image_.code = rest.subspan(image_.symbols.size());
   if (image_.code.empty()) {
     throw Error("byte {}: empty code section", image_.file.size());

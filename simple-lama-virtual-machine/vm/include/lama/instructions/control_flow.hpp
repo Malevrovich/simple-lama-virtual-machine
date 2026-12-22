@@ -1,86 +1,43 @@
 #pragma once
 
-#include <cstddef>
-
 #include "lama/bytecode_reader.hpp"
-#include "lama/error.hpp"
-#include "lama/instructions/op.hpp"
+#include "lama/instruction_set.hpp"
 #include "lama/lama_value.hpp"
-#include "lama/module.hpp"
+#include "lama/targets.hpp"
 #include "lama/vm.hpp"
 
 namespace lama {
 
-template <typename Instruction>
-BytecodeReader ReadJumpTarget(VM& vm) {
-  const auto [offset] = vm.ReadOperands<Instruction>();
-  const auto code = vm.CurrentModule().Code();
-  const BytecodeReader target(code, offset);
-  const auto opcode = static_cast<Opcode>(code[offset]);
-  if (opcode == Opcode::BEGIN || opcode == Opcode::BEGIN_CLOSURE || opcode == Opcode::END_OF_FILE) {
-    throw Error("{}: invalid jump target code+{} (opcode 0x{:02X})", Instruction::Mnemonic, offset,
-                static_cast<unsigned>(opcode));
-  }
-  return target;
+BytecodeReader ReadJumpTarget(auto op, VM& vm) {
+  const auto [offset] = op.ReadOperands(vm.Reader());
+  return JumpTarget(vm.CurrentModule(), offset, op.Mnemonic);
 }
 
-using Jump = Op<Opcode::JMP, Operands<Uint32>>;
+inline void Execute(Jump op, VM& vm) { vm.Reader() = ReadJumpTarget(op, vm); }
 
-template <>
-inline void Jump::Execute(VM& vm) {
-  vm.Reader() = ReadJumpTarget<Jump>(vm);
-}
-
-using JumpZero = Op<Opcode::CJMP_Z, Operands<Uint32>>;
-
-template <>
-inline void JumpZero::Execute(VM& vm) {
-  const auto target = ReadJumpTarget<JumpZero>(vm);
+inline void Execute(JumpZero op, VM& vm) {
+  const auto target = ReadJumpTarget(op, vm);
   if (UnboxInteger(vm.Pop()) == 0) {
     vm.Reader() = target;
   }
 }
 
-using JumpNonzero = Op<Opcode::CJMP_NZ, Operands<Uint32>>;
-
-template <>
-inline void JumpNonzero::Execute(VM& vm) {
-  const auto target = ReadJumpTarget<JumpNonzero>(vm);
+inline void Execute(JumpNonzero op, VM& vm) {
+  const auto target = ReadJumpTarget(op, vm);
   if (UnboxInteger(vm.Pop()) != 0) {
     vm.Reader() = target;
   }
 }
 
-using Begin = Op<Opcode::BEGIN, Operands<Uint32, Uint32>>;
-
-template <>
-inline void Begin::Execute(VM& vm) {
-  const auto [arguments, locals] = vm.ReadOperands<Begin>();
+inline void Execute(Begin op, VM& vm) {
+  const auto [arguments, locals] = op.ReadOperands(vm.Reader());
   vm.Begin(arguments, locals);
 }
 
-inline void RequireBegin(const Module& module, std::size_t ip) {
-  const auto code = module.Code();
-  if (ip >= code.size()) {
-    throw Error("function entry code+{} outside code section ({} bytes)", ip, code.size());
-  }
-  if (code[ip] != static_cast<std::byte>(Begin::Code)) {
-    throw Error("code+{}: expected BEGIN, got opcode 0x{:02X}", ip, std::to_integer<unsigned>(code[ip]));
-  }
-}
+inline void Execute(End, VM& vm) { vm.Return(); }
 
-using End = Op<Opcode::END, Operands<>>;
-
-template <>
-inline void End::Execute(VM& vm) {
-  vm.Return();
-}
-
-using Line = Op<Opcode::LINE, Operands<Uint32>>;
-
-template <>
-inline void Line::Execute(VM& vm) {
-  const auto [line] = vm.ReadOperands<Line>();
+inline void Execute(Line op, VM& vm) {
+  const auto [line] = op.ReadOperands(vm.Reader());
   vm.SetLine(line);
 }
 

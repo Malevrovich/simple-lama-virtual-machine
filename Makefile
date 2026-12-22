@@ -13,17 +13,22 @@ endif
 build := $(abspath $(BUILD_DIR))/$(PRESET)
 vm := $(build)/simple-lama-virtual-machine
 
-.PHONY: all configure simple-lama-virtual-machine lama lama-runtime tooling help
+# Only Ninja should schedule concurrent writes to a given build tree.
+.NOTPARALLEL:
+
+.PHONY: all configure simple-lama-virtual-machine lama-bytecode-analyzer lama lama-runtime tooling help
 .PHONY: run run-bc test test-lama-regressions update-goldens
 
-all: simple-lama-virtual-machine
+all: configure
+	cmake --build "$(build)"
 
 help:
-	@echo 'make                         Build the C++20 scaffold and Lama runtime'
+	@echo 'make                         Build the VM and bytecode analyzer'
+	@echo 'make simple-lama-virtual-machine  Build only the VM'
+	@echo 'make lama-bytecode-analyzer  Build only the analyzer'
 	@echo 'make PRESET=clang18-release  Build with optimizations'
 	@echo 'make test                    Compare VM output and exit codes with *.vm.t'
 	@echo 'make update-goldens          Accept changes from the last project VM test run'
-	@echo '                             Snapshots include errors, even from the interpreter stub.'
 	@echo 'make lama                    Build and install Lama from the submodule'
 	@echo 'make tooling                 Refresh clangd databases'
 	@echo
@@ -37,13 +42,18 @@ configure:
 		-DLAMA_RUNTIME_ARCHIVE="$(LAMA_RUNTIME_ARCHIVE)" \
 		-DBUILD_TESTING=ON
 
-simple-lama-virtual-machine: configure
-	cmake --build "$(build)"
+simple-lama-virtual-machine lama-bytecode-analyzer: configure
+	cmake --build "$(build)" --target "$@"
 
 lama-runtime: configure
 	cmake --build "$(build)" --target lama-runtime-archive
 
+# The Dune version rule runs Git outside the submodule.
+lama test-lama-regressions: private export GIT_DIR = $(shell \
+	git -C Lama rev-parse --absolute-git-dir 2>/dev/null || echo "$(CURDIR)/build/lama/version.git")
+lama: export DUNE_BUILD_DIR := $(abspath $(BUILD_DIR))/lama/dune
 lama:
+	mkdir -p "$(DUNE_BUILD_DIR)"
 	cd Lama && GNUMAKEFLAGS="CC=$(CC)" opam exec -- dune build --profile=release @install
 	cd Lama && opam exec -- dune install --profile=release
 
@@ -69,10 +79,8 @@ test: simple-lama-virtual-machine
 update-goldens: configure $(filter test,$(MAKECMDGOALS))
 	cmake --build "$(build)" --target update-goldens
 
-# Lama/src/dune runs git from the build directory to generate version.ml.
 test-lama-regressions: simple-lama-virtual-machine
 	cd Lama && \
-		GIT_DIR="$$(git rev-parse --absolute-git-dir)" \
 		LAMA_VM="$(vm)" MAKEFILES="$(CURDIR)/tests/upstream_vm.mk" \
 		GNUMAKEFLAGS="CC=$(CC)" opam exec -- \
 		dune runtest --profile release --build-dir "$(build)/lama-regressions" \

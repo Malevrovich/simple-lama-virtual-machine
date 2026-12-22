@@ -5,7 +5,6 @@
 #include <cstring>
 #include <span>
 
-#include "lama/error.hpp"
 #include "lama/lama_value.hpp"
 #include "lama/module_table.hpp"
 
@@ -24,12 +23,6 @@ class GlobalSlot {
   void* address_;
 };
 
-inline LamaValue GlobalSlot::Load() const noexcept {
-  LamaValue value;
-  std::memcpy(&value, address_, sizeof(value));
-  return value;
-}
-
 class GlobalVariables {
  public:
   explicit GlobalVariables(std::span<LamaValue> slots) noexcept;
@@ -40,15 +33,18 @@ class GlobalVariables {
   std::span<LamaValue> slots_;
 };
 
+inline LamaValue GlobalSlot::Load() const noexcept {
+  LamaValue value;
+  std::memcpy(&value, address_, sizeof(value));
+  return value;
+}
+
 inline GlobalVariables::GlobalVariables(std::span<LamaValue> slots) noexcept : slots_(slots) {
   std::ranges::fill(slots_, BoxInteger(0));
 }
 
 inline GlobalSlot GlobalVariables::At(const LoadedModule& module, std::size_t index) {
-  const auto count = module.bytecode.GlobalCount();
-  if (index >= count) {
-    throw Error("global index {} out of range ({} globals)", index, count);
-  }
+  module.bytecode.CheckGlobalIndex(index);
   return GlobalSlot{slots_[module.globals_base + index]};
 }
 

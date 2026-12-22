@@ -1,7 +1,8 @@
-# Simple Lama Virtual Machine
+# Lama Bytecode Analyzer
 
-Итеративный интерпретатор байткода [Lama][lama] на C++20 для ДЗ2 по курсу
-«Виртуальные машины». ВМ исполняет файлы `.bc`, которые создаёт `lamac -b`.
+[Статический анализатор](lama-bytecode-analyzer/) байткода [Lama][lama] на C++20.
+Принимает один файл `.bc` и считает вхождения одиночных инструкций
+и соседних пар в достижимом коде.
 
 ## Быстрый запуск
 
@@ -13,7 +14,7 @@
 Выполните из корня репозитория на хосте (Linux или macOS).
 
 ```bash
-git submodule update --init --recursive
+bash .devcontainer/setup.sh --host
 docker build --platform linux/amd64 \
   --build-arg USER_UID="$(id -u)" --build-arg USER_GID="$(id -g)" \
   -t simple-lama-vm:dev .devcontainer
@@ -33,130 +34,79 @@ make lama
 ### Через VS Code
 
 Установите расширение **Dev Containers**, откройте корень репозитория
-и выполните **Dev Containers: Reopen in Container**. [Скрипт настройки](.devcontainer/setup.sh)
-загрузит подмодуль и установит компилятор Lama автоматически.
+и выполните **Dev Containers: Reopen in Container**. Git подготовит подмодуль
+на хосте. [Скрипт настройки](.devcontainer/setup.sh) установит `lamac` и
+создаст базы команд clangd в контейнере. Для обновления баз выполните `make tooling`.
 
-### Запуск программы
+## Анализ байткода (ДЗ3)
 
-Дальше все команды выполняются в Bash из корня проекта внутри контейнера.
-
-```bash
-make run FILE=corpus/examples/11-recursion/Recursion.lama
-make run-bc FILE=corpus/examples/11-recursion/Recursion.bc
-```
-
-Первая команда собирает ВМ, компилирует [пример с факториалом](corpus/examples/11-recursion/Recursion.lama)
-и сохраняет `Recursion.bc` рядом с исходником. Вторая запускает готовый
-байткод. В обоих случаях программа печатает `1` и `24` на отдельных строках.
-
-По умолчанию `make` собирает отладочную версию в `build/clang18/`.
-Чтобы запустить тот же файл с оптимизациями, соберите Release.
+Соберите анализатор и запустите его на [Sort.lama][sort] из корня проекта в контейнере.
 
 ```bash
-make PRESET=clang18-release
-./build/clang18-release/simple-lama-virtual-machine corpus/examples/11-recursion/Recursion.bc
+make lama-bytecode-analyzer
+(cd build/clang18 && lamac -b ../../Lama/performance/Sort.lama)
+./build/clang18/lama-bytecode-analyzer build/clang18/Sort.bc
 ```
 
-При прямом запуске можно передать пути поиска модулей и аргументы программы.
+В выводе `13  CONST 1 | ELEM` означает 13 вхождений пары `CONST 1` и `ELEM`.
+Пары могут перекрываться. Метка перед второй инструкцией разрывает пару.
+Результат отсортирован по убыванию частоты, при равенстве — по байтам
+инструкций вместе с операндами.
 
-```text
-simple-lama-virtual-machine [-I DIR]... <module.bc> [args...]
-```
-
-Пути `-I` указывайте перед главным модулем. ВМ ищет зависимости рядом
-с главным файлом, затем в каталогах `-I` слева направо. В `sysargs` попадают
-путь к главному `.bc` и все аргументы после него, включая пустые строки.
-Например, при запуске с `-I lib ./Main.bc one "two words"` в `sysargs`
-будут три строки — `./Main.bc`, `one` и `two words`.
-
-## Производительность
-
-[Sort.lama][sort] строит список чисел от 10 000 до 1 и сортирует его
-пузырьком. На этом примере наша ВМ завершила работу **в 6,41 раза быстрее**
-рекурсивного интерпретатора `lamac -i`. Штатная ВМ на C справилась
-в 2,16 раза быстрее нашей.
-
-| Интерпретатор | 1 000 элементов | 10 000 элементов | Ускорение на 10 000 |
-| --- | ---: | ---: | ---: |
-| **Simple Lama Virtual Machine (C++20)** | **0,813 с** | **76,70 с** | **6,41×** |
-| `lamavm` · штатная ВМ (C) | 0,399 с | 35,48 с | 13,86× |
-| `lamac -s` · стековый интерпретатор (OCaml) | 1,766 с | 168,72 с | 2,91× |
-| `lamac -i` · рекурсивный интерпретатор AST (OCaml) | 4,010 с | 491,73 с | 1,00× |
-
-Для 1 000 элементов указана медиана пяти запусков, для 10 000 — время
-одного запуска. В коротком варианте изменён только аргумент `generate`.
-Ускорение рассчитано делением времени `lamac -i` на время соответствующего
-интерпретатора до округления.
-
-Измеряли время от старта процесса до завершения. Обе ВМ исполняли один
-заранее собранный `.bc` для каждого размера списка. Время `lamac -i` и `-s`
-включает разбор исходника, а у `-s` ещё и перевод в стековые инструкции.
-Программа не печатает отсортированный список, поэтому при замере
-проверялся только код завершения.
-
-Замер от 20 декабря 2026 года на Apple M3 Pro в Colima с Rosetta
-(Linux x86-64). ВМ `673b085`, [Lama `256929d`][lama], OCaml 4.14.4.
-Обе ВМ собраны Clang 18.1.3 с `-O3` и одним архивом `runtime.a`.
+Секция кода без `EOF` должна быть меньше 4 ГиБ. В сообщениях об ошибках
+`code+N` означает смещение в байтах от начала секции.
 
 <details>
-<summary><strong>Как повторить замер</strong></summary>
+<summary><strong>Автономная сборка через CMake</strong></summary>
 
-Для полного прогона задайте `n=10000` и `runs=1`. На этой машине четыре
-последовательных запуска заняли около 13 минут. Сборка и компиляция
-байткода выполняются до запуска таймера.
+Нужны CMake 3.26+, C++20 с `<format>`, `mmap` и Boost 1.81+ с конфигурацией
+для CMake. В контейнере Boost уже есть. На macOS установите его через
+`brew install boost`, на Ubuntu 24.04 — через `apt install libboost-dev`.
+При первой настройке CMake загрузит `magic_enum`. Для сборки без сети
+передайте `-DFETCHCONTENT_SOURCE_DIR_MAGIC_ENUM=/path/to/magic_enum`.
 
 ```bash
-(
-  set -e
-  n=1000
-  runs=5
-  d=$(mktemp -d)
-  trap 'rm -rf -- "$d"' EXIT
-
-  make -C Lama/virtual_machine CC=clang-18 BUILD_DIR="$d/cvm" TARGET="$d/lamavm"
-  cmake -S . --preset clang18-release -B "$d/build" \
-    -DBUILD_TESTING=OFF -DLAMA_RUNTIME_ARCHIVE="$d/cvm/runtime/runtime.a"
-  cmake --build "$d/build"
-
-  mkdir "$d/$n"
-  sed "s/generate (10000)/generate ($n)/" Lama/performance/Sort.lama > "$d/$n/Sort.lama"
-  cd "$d/$n"
-  lamac -b Sort.lama
-  python3 - "$runs" <<'PY'
-import sys
-from statistics import median
-from subprocess import DEVNULL, run
-from timeit import repeat
-
-for cmd in ("lamac -i Sort.lama", "lamac -s Sort.lama",
-            "../build/simple-lama-virtual-machine Sort.bc", "../lamavm Sort.bc"):
-    args = cmd.split()
-    times = repeat(lambda: run(args, stdin=DEVNULL, check=True),
-                   number=1, repeat=int(sys.argv[1]))
-    print(cmd, f"{median(times):.3f} с", flush=True)
-PY
-)
+cmake -S lama-bytecode-analyzer -B build/clang18-standalone -DCMAKE_BUILD_TYPE=Release
+cmake --build build/clang18-standalone
+./build/clang18-standalone/lama-bytecode-analyzer corpus/bytecode/external-global.bc
 ```
 
 </details>
 
-## Проверки
+## Потребление памяти на файлах по 2 ГиБ
+
+В каждом файле одна функция без переходов. [Генератор](lama-bytecode-analyzer/benchmark/src/generate.cpp)
+циклически меняет второй операнд `TAG 0 n`. Чем короче период, тем больше повторов.
+Одиночные инструкции и пары считаем вместе. Повтор — каждое вхождение
+той же последовательности с теми же операндами после первого.
+
+| Доля повторов | Уникальных последовательностей | Пиковый RSS |
+| ---: | ---: | ---: |
+| 0% | 477 218 583 | 13,94 ГиБ |
+| 55% | 214 748 362 | 9,53 ГиБ |
+| 90% | 47 721 858 | 4,38 ГиБ |
+| 99% | 4 772 186 | 2,72 ГиБ |
+
+На Apple M3 Pro под macOS каждый файл обработали один раз в Release.
+Замер включает сортировку и вывод. В RSS входят резидентные страницы файла.
+
+<details>
+<summary><strong>Как повторить замер</strong></summary>
+
+Команды для macOS запускайте из корня проекта. Задайте `p` равным 0, 55, 90 или 99.
+Если файл уже создан, пропустите генерацию.
 
 ```bash
-make test PRESET=clang18-release
-make test-lama-regressions PRESET=clang18-release
+cmake -S lama-bytecode-analyzer -B build/analyzer -DCMAKE_BUILD_TYPE=Release
+cmake --build build/analyzer --target lama-bytecode-analyzer generate-benchmark-bytecode
+mkdir -p build/benchmark
+
+p=99
+./build/analyzer/generate-benchmark-bytecode "$p" "build/benchmark/repeat-$p.bc"
+/usr/bin/time -l ./build/analyzer/lama-bytecode-analyzer "build/benchmark/repeat-$p.bc" | wc -l
 ```
 
-`make test` сравнивает вывод и коды завершения с [40 снимками](corpus/)
-`*.vm.t`. После просмотра изменений их можно принять командой
-`make update-goldens PRESET=clang18-release`. Используйте тот же пресет,
-с которым запускались проверки.
+`wc -l` покажет число уникальных последовательностей, `maximum resident set size` —
+пиковый RSS в байтах. В Linux используйте GNU `/usr/bin/time -v`, там RSS указан в КиБ.
 
-`make test-lama-regressions` запускает нашу ВМ на эталонах из подмодуля
-Lama. Совпадают 32 из 32 проверок стандартной библиотеки и 76 из 78
-основных проверок. В `test054` и `test110` компилятор отклоняет косвенное
-присваивание и не создаёт `.bc`. Обе ВМ возвращают 1. Отличается текст
-сообщения об отсутствующем файле, поэтому команда завершается с ошибкой.
-
-[lama]: https://github.com/Malevrovich/Lama/tree/256929d308cea21fc76905767723a32fd8adf5c8
-[sort]: https://github.com/Malevrovich/Lama/blob/256929d308cea21fc76905767723a32fd8adf5c8/performance/Sort.lama
+</details>

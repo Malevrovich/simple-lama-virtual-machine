@@ -2,6 +2,13 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Build VM and bytecode analyzer",
+      "type": "shell",
+      "command": "make",
+      "problemMatcher": ["$gcc"],
+      "group": "build"
+    },
+    {
       "label": "Lama: rebuild and install",
       "type": "shell",
       "command": "make lama",

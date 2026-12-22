@@ -1,15 +1,15 @@
 #include "lama/vm.hpp"
 
-#include <algorithm>
-#include <array>
 #include <cstdint>
 #include <span>
 
 #include "lama/error.hpp"
+#include "lama/instruction_set.hpp"
 #include "lama/instructions.hpp"
 #include "lama/module.hpp"
 #include "lama/opcode.hpp"
 #include "lama/program.hpp"
+#include "lama/targets.hpp"
 
 namespace lama {
 namespace {
@@ -17,26 +17,11 @@ namespace {
 [[noreturn]] void InvalidOpcode(VM& vm) {
   // Dispatch has consumed exactly one opcode byte and no operands.
   const auto ip = vm.Reader().IP() - 1;
-  const auto opcode = static_cast<Opcode>(vm.CurrentModule().Code()[ip]);
-  if (opcode == Opcode::END_OF_FILE) {
-    throw Error("code+{}: unexpected EOF inside a function", ip);
-  }
-  throw Error("code+{}: unknown or unsupported opcode 0x{:02X}", ip, static_cast<unsigned>(opcode));
+  ThrowInvalidOpcode(ip, static_cast<Opcode>(vm.CurrentModule().Code()[ip]));
 }
 
-template <typename... Instructions>
-consteval auto MakeDispatchTable(InstructionList<Instructions...>) {
-  constexpr std::array codes{Instructions::Code...};
-  static_assert(((std::ranges::count(codes, Instructions::Code) == 1) && ...), "duplicate opcode in instruction list");
-
-  using Handler = void (*)(VM&);
-  std::array<Handler, 256> handlers{};
-  handlers.fill(InvalidOpcode);
-  ((handlers[static_cast<std::uint8_t>(Instructions::Code)] = &Instructions::Execute), ...);
-  return handlers;
-}
-
-constexpr auto kDispatchTable = MakeDispatchTable(ExecutableInstructions{});
+constexpr auto kDispatchTable = Instructions::MakeTable(
+    InvalidOpcode, []<typename Command>(Command) { return [](VM& vm) { Execute(Command{}, vm); }; });
 
 }  // namespace
 

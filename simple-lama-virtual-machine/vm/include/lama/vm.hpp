@@ -50,9 +50,6 @@ class VM {
   LamaValue& Local(std::size_t index) { return operands_.Values()[calls_.LocalSlot(index)]; }
   LamaValue Closure() { return operands_.Values()[calls_.ClosureSlot()]; }
 
-  template <typename Instruction>
-  auto ReadOperands();
-
   Function ResolveFunction(const LoadedModule& origin, Reference target, std::uint32_t arguments,
                            std::string_view caller) const;
   void Call(SymbolLocation function, std::uint32_t arguments, bool has_closure);
@@ -79,11 +76,6 @@ inline void VM::ApplyRuntime(std::size_t count, auto operation) {
     runtime_.PublishRoots(LiveRoots());
     return operation(inputs);
   });
-}
-
-template <typename Instruction>
-auto VM::ReadOperands() {
-  return reader_.Read<typename Instruction::Operands>();
 }
 
 inline std::size_t VM::CurrentModuleIndex() const noexcept {

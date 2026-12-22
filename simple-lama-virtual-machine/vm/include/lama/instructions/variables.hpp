@@ -1,58 +1,39 @@
 #pragma once
 
-#include "lama/bytecode_reader.hpp"
-#include "lama/instructions/op.hpp"
+#include "lama/instruction_set.hpp"
 #include "lama/vm.hpp"
 
 namespace lama {
 
-using LoadGlobal = Op<Opcode::LD_GLO, Operands<Reference>>;
-
-template <>
-inline void LoadGlobal::Execute(VM& vm) {
-  const auto [source] = vm.ReadOperands<LoadGlobal>();
-  vm.Push(vm.ResolveGlobal(source, LoadGlobal::Mnemonic).Load());
+inline void Execute(LoadGlobal op, VM& vm) {
+  const auto [source] = op.ReadOperands(vm.Reader());
+  vm.Push(vm.ResolveGlobal(source, op.Mnemonic).Load());
 }
 
-using LoadLocal = Op<Opcode::LD_LOC, Operands<Uint32>>;
-
-template <>
-inline void LoadLocal::Execute(VM& vm) {
-  const auto [index] = vm.ReadOperands<LoadLocal>();
+inline void Execute(LoadLocal op, VM& vm) {
+  const auto [index] = op.ReadOperands(vm.Reader());
   vm.Push(vm.Local(index));
 }
 
-using LoadArgument = Op<Opcode::LD_ARG, Operands<Uint32>>;
-
-template <>
-inline void LoadArgument::Execute(VM& vm) {
-  const auto [index] = vm.ReadOperands<LoadArgument>();
+inline void Execute(LoadArgument op, VM& vm) {
+  const auto [index] = op.ReadOperands(vm.Reader());
   vm.Push(vm.Argument(index));
 }
 
-using StoreGlobal = Op<Opcode::ST_GLO, Operands<Reference>>;
-
-template <>
-inline void StoreGlobal::Execute(VM& vm) {
-  const auto [target] = vm.ReadOperands<StoreGlobal>();
-  const auto slot = vm.ResolveGlobal(target, StoreGlobal::Mnemonic);
+inline void Execute(StoreGlobal op, VM& vm) {
+  const auto [target] = op.ReadOperands(vm.Reader());
+  const auto slot = vm.ResolveGlobal(target, op.Mnemonic);
   slot.Store(vm.RequireOperands(1).front());
 }
 
-using StoreLocal = Op<Opcode::ST_LOC, Operands<Uint32>>;
-
-template <>
-inline void StoreLocal::Execute(VM& vm) {
-  const auto [index] = vm.ReadOperands<StoreLocal>();
+inline void Execute(StoreLocal op, VM& vm) {
+  const auto [index] = op.ReadOperands(vm.Reader());
   auto& slot = vm.Local(index);
   slot = vm.RequireOperands(1).front();
 }
 
-using StoreArgument = Op<Opcode::ST_ARG, Operands<Uint32>>;
-
-template <>
-inline void StoreArgument::Execute(VM& vm) {
-  const auto [index] = vm.ReadOperands<StoreArgument>();
+inline void Execute(StoreArgument op, VM& vm) {
+  const auto [index] = op.ReadOperands(vm.Reader());
   auto& slot = vm.Argument(index);
   slot = vm.RequireOperands(1).front();
 }

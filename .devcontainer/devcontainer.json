@@ -18,6 +18,8 @@
   "workspaceFolder": "/workspaces/simple-lama-virtual-machine",
   "remoteUser": "opam",
   "updateRemoteUserUID": false,
+  "initializeCommand": ["bash", "${localWorkspaceFolder}/.devcontainer/setup.sh", "--host"],
+  "waitFor": "postCreateCommand",
   "customizations": {
     "vscode": {
       "extensions": [

@@ -3,7 +3,7 @@ FROM ocaml/opam:ubuntu-24.04-ocaml-4.14@sha256:a466a76facae8aa906428a678960504ee
 USER root
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-       clang-18 gcc-multilib libffi-dev libpcre2-dev m4 pkg-config \
+       clang-18 gcc-multilib libboost-dev libffi-dev libpcre2-dev m4 pkg-config \
        g++ cmake ninja-build clangd-18 clang-format-18 bear gdb libgtest-dev \
     && rm -rf /var/lib/apt/lists/*
 

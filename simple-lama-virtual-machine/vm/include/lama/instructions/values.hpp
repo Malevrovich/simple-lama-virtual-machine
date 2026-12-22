@@ -2,39 +2,22 @@
 
 #include <utility>
 
-#include "lama/bytecode_reader.hpp"
-#include "lama/instructions/op.hpp"
+#include "lama/instruction_set.hpp"
 #include "lama/lama_value.hpp"
 #include "lama/vm.hpp"
 
 namespace lama {
 
-using Const = Op<Opcode::CONST, Operands<Int32>>;
-
-template <>
-inline void Const::Execute(VM& vm) {
-  const auto [value] = vm.ReadOperands<Const>();
+inline void Execute(Const op, VM& vm) {
+  const auto [value] = op.ReadOperands(vm.Reader());
   vm.Push(BoxInteger(value));
 }
 
-using Drop = Op<Opcode::DROP, Operands<>>;
+inline void Execute(Drop, VM& vm) { vm.Pop(); }
 
-template <>
-inline void Drop::Execute(VM& vm) {
-  vm.Pop();
-}
+inline void Execute(Dup, VM& vm) { vm.Push(vm.RequireOperands(1).front()); }
 
-using Dup = Op<Opcode::DUP, Operands<>>;
-
-template <>
-inline void Dup::Execute(VM& vm) {
-  vm.Push(vm.RequireOperands(1).front());
-}
-
-using Swap = Op<Opcode::SWAP, Operands<>>;
-
-template <>
-inline void Swap::Execute(VM& vm) {
+inline void Execute(Swap, VM& vm) {
   const auto values = vm.RequireOperands(2);
   std::swap(values[0], values[1]);
 }

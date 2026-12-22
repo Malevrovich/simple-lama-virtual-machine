@@ -2,7 +2,7 @@ BasedOnStyle: Google
 ColumnLimit: 120
 IncludeBlocks: Regroup
 IncludeCategories:
-  - Regex: '^<(gtest/|magic_enum/|ffi\.h>|runtime_common\.h>)'
+  - Regex: '^<(boost/|gtest/|magic_enum/|ffi\.h>|runtime_common\.h>)'
     Priority: 2
   - Regex: '^<'
     Priority: 1

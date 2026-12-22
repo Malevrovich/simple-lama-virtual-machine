@@ -7,19 +7,16 @@
 #include "lama/bytecode_reader.hpp"
 #include "lama/closures.hpp"
 #include "lama/error.hpp"
-#include "lama/instructions/closures.hpp"
-#include "lama/instructions/control_flow.hpp"
-#include "lama/instructions/op.hpp"
+#include "lama/instruction_set.hpp"
 #include "lama/lama_value.hpp"
 #include "lama/module_table.hpp"
+#include "lama/opcode.hpp"
 #include "lama/program.hpp"
 #include "lama/runtime.hpp"
+#include "lama/targets.hpp"
 #include "lama/vm.hpp"
 
 namespace lama {
-
-using Call = Op<Opcode::CALL, Operands<Reference, Uint32>>;
-using CallClosure = Op<Opcode::CALLC, Operands<Uint32>>;
 
 inline void RequireCallEntry(const LoadedModule& caller, SymbolLocation target, std::optional<LamaValue> closure) {
   const auto& bytecode = target.module.bytecode;
@@ -59,15 +56,13 @@ inline void Invoke(VM& vm, const LoadedModule& origin, Reference target, Uint32 
   vm.Call(location, arguments, closure.has_value());
 }
 
-template <>
-inline void Call::Execute(VM& vm) {
-  const auto [target, arguments] = vm.ReadOperands<Call>();
+inline void Execute(Call op, VM& vm) {
+  const auto [target, arguments] = op.ReadOperands(vm.Reader());
   Invoke(vm, vm.CurrentLoadedModule(), target, arguments);
 }
 
-template <>
-inline void CallClosure::Execute(VM& vm) {
-  const auto [arguments] = vm.ReadOperands<CallClosure>();
+inline void Execute(CallClosure op, VM& vm) {
+  const auto [arguments] = op.ReadOperands(vm.Reader());
   const auto closure = vm.RequireOperands(static_cast<std::size_t>(arguments) + 1).front();
   const auto entry = ClosureTarget(closure);
   Invoke(vm, vm.LoadedModuleAt(entry.module_index), Reference{entry.reference}, arguments, closure);
