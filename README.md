@@ -1,6 +1,6 @@
 # Lama Bytecode Analyzer
 
-[Статический анализатор](lama-bytecode-analyzer/) байткода [Lama][lama] на C++20.
+[Статический анализатор](lama-bytecode-analyzer/) байткода [Lama](https://github.com/Malevrovich/Lama/tree/256929d308cea21fc76905767723a32fd8adf5c8) на C++20.
 Принимает один файл `.bc` и считает вхождения одиночных инструкций
 и соседних пар в достижимом коде.
 
@@ -40,7 +40,8 @@ make lama
 
 ## Анализ байткода (ДЗ3)
 
-Соберите анализатор и запустите его на [Sort.lama][sort] из корня проекта в контейнере.
+Из корня проекта в контейнере соберите анализатор и запустите его на
+[Sort.lama](https://github.com/Malevrovich/Lama/blob/256929d308cea21fc76905767723a32fd8adf5c8/performance/Sort.lama).
 
 ```bash
 make lama-bytecode-analyzer
