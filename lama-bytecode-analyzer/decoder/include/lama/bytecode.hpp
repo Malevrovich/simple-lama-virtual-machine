@@ -12,10 +12,12 @@
 
 namespace lama {
 
+enum class Continuation { None, Fallthrough, ReturnAddress };
+
 struct Instruction {
   std::size_t end;
   std::optional<std::size_t> target;
-  bool falls_through;
+  Continuation continuation;
 };
 
 class Bytecode {

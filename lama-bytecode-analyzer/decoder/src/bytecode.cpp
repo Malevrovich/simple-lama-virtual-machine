@@ -49,6 +49,16 @@ std::optional<std::size_t> DecodeClosure(const Module& module, BytecodeReader& r
   return offset;
 }
 
+constexpr Continuation ContinuationFor(Opcode op) {
+  if (op == Opcode::CALL || op == Opcode::CALLC) {
+    return Continuation::ReturnAddress;
+  }
+  if (op == Opcode::JMP || op == Opcode::END || op == Opcode::FAIL || op == Opcode::FAIL_KEEP) {
+    return Continuation::None;
+  }
+  return Continuation::Fallthrough;
+}
+
 template <typename Command>
 Instruction Decode(const Module& module, BytecodeReader& reader) {
   constexpr auto op = Command::Code;
@@ -70,9 +80,7 @@ Instruction Decode(const Module& module, BytecodeReader& reader) {
     module.CheckStringOffset(std::get<0>(operands), op == Opcode::STRING ? "literal" : "tag", Command::Mnemonic);
   }
 
-  constexpr bool falls_through =
-      op != Opcode::JMP && op != Opcode::END && op != Opcode::FAIL && op != Opcode::FAIL_KEEP;
-  return {reader.IP(), target, falls_through};
+  return {reader.IP(), target, ContinuationFor(op)};
 }
 
 Int32 OperandValue(Reference reference) { return reference.value; }
@@ -117,7 +125,7 @@ void CheckContinuation(std::span<const std::byte> code, std::size_t offset) {
     throw Error("missing continuation before EOF");
   }
   if (IsFunctionEntry(static_cast<Opcode>(code[offset]))) {
-    throw Error("unexpected fallthrough into function at code+{}", offset);
+    throw Error("continuation points to function entry at code+{}", offset);
   }
 }
 
@@ -129,7 +137,7 @@ Instruction Bytecode::Read(std::size_t offset) const {
   const auto& format = ReadFormat(reader);
   try {
     const auto instruction = format.decode(module_, reader);
-    if (instruction.falls_through) {
+    if (instruction.continuation != Continuation::None) {
       CheckContinuation(code, instruction.end);
     }
     return instruction;

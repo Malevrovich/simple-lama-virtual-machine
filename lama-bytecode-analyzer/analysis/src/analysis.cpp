@@ -25,7 +25,7 @@ class InstructionLayout {
 
  private:
   std::vector<bool> starts_;
-  std::vector<bool> breaks_;  // Entry, branch target or start of an unreachable gap.
+  std::vector<bool> breaks_;  // Entry, branch target, return address or start of an unreachable gap.
 };
 
 InstructionLayout::InstructionLayout(const lama::Bytecode& code) {
@@ -58,10 +58,18 @@ InstructionLayout::InstructionLayout(const lama::Bytecode& code) {
     if (instruction.target) {
       label(*instruction.target);
     }
-    if (instruction.falls_through) {
-      enqueue(instruction.end);
-    } else if (instruction.end < breaks_.size()) {
-      breaks_[instruction.end] = true;
+    switch (instruction.continuation) {
+      case lama::Continuation::Fallthrough:
+        enqueue(instruction.end);
+        break;
+      case lama::Continuation::ReturnAddress:
+        label(instruction.end);
+        break;
+      case lama::Continuation::None:
+        if (instruction.end < breaks_.size()) {
+          breaks_[instruction.end] = true;
+        }
+        break;
     }
   }
 }
